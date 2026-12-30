@@ -5639,3 +5639,43 @@ body {
 .danmaku-ticker-text {
   line-height: 1.4;
 }
+
+
+/* ---------- Nút Thích: phát sáng gợn sóng khi hover + tự tắt thanh emote sau khi chọn ---------- */
+@keyframes likeRippleWave {
+  0% {
+    box-shadow:
+      0 0 0 0 rgba(15, 159, 122, 0.55),
+      0 0 18px rgba(15, 159, 122, 0.45);
+  }
+  70% {
+    box-shadow:
+      0 0 0 14px rgba(15, 159, 122, 0),
+      0 0 26px rgba(16, 185, 129, 0.55);
+  }
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(15, 159, 122, 0),
+      0 0 14px rgba(15, 159, 122, 0.3);
+  }
+}
+
+/* Ghi đè rule cũ: chỉ mở bằng state hover (không bị kẹt do :focus-within sau khi bấm) */
+.like-morph-slot:focus-within .reaction-dock {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px) scale(0.9);
+  pointer-events: none;
+}
+
+.like-morph-slot.dock-open .reaction-dock,
+.like-morph-slot.dock-open:focus-within .reaction-dock {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.btn-like:hover:not(:disabled) {
+  animation: likeRippleWave 1.3s ease-out infinite;
+}

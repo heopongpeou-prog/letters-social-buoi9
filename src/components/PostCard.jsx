@@ -53,6 +53,7 @@ function PostCard({
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [burstEmoji, setBurstEmoji] = useState("");
+  const [dockOpen, setDockOpen] = useState(false);
   const [spotCoords, setSpotCoords] = useState({ x: 50, y: 50 });
 
   const isLongPost = post.content.length > MAX_PREVIEW;
@@ -83,13 +84,15 @@ function PostCard({
 
   const comments = Array.isArray(post.comments) ? post.comments : [];
 
-  function triggerReaction(reactionId) {
+  function triggerReaction(reactionId, e) {
     const meta =
       REACTION_TYPES.find((r) => r.id === reactionId) || REACTION_TYPES[0];
     if (userReactionId !== reactionId) {
       setBurstEmoji(meta.icon);
       setTimeout(() => setBurstEmoji(""), 680);
     }
+    setDockOpen(false);
+    e?.currentTarget?.blur?.();
     onReact(post.id, reactionId);
   }
 
@@ -333,7 +336,11 @@ function PostCard({
 
       {/* Thanh hành động: Nút Thích TO -> Rê chuột hiện 6 Cảm xúc -> Đã thích NHỎ XÍU + Nút Hồng Bao 🧧 */}
       <div className="post-actions">
-        <div className="like-morph-slot">
+        <div
+          className={dockOpen ? "like-morph-slot dock-open" : "like-morph-slot"}
+          onMouseEnter={() => setDockOpen(true)}
+          onMouseLeave={() => setDockOpen(false)}
+        >
           <div className="reaction-dock" role="toolbar" aria-label="Reactions">
             {REACTION_TYPES.map((rt) => (
               <button
@@ -344,7 +351,7 @@ function PostCard({
                     ? "reaction-dock-item selected"
                     : "reaction-dock-item"
                 }
-                onClick={() => triggerReaction(rt.id)}
+                onClick={(e) => triggerReaction(rt.id, e)}
                 title={rt[lang] || rt.vi}
               >
                 <span>{rt.icon}</span>
@@ -368,8 +375,8 @@ function PostCard({
                 ? { "--reacted-color": activeReactionMeta.color }
                 : undefined
             }
-            onClick={() =>
-              triggerReaction(liked ? userReactionId || "like" : "like")
+            onClick={(e) =>
+              triggerReaction(liked ? userReactionId || "like" : "like", e)
             }
           >
             {liked
