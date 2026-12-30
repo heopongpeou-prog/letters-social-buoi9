@@ -15,29 +15,29 @@ export const users = [
 ];
 
 export const STATUS_BUBBLES = [
-  { id: "s1", icon: "🍃", vi: "Đêm tĩnh nghe lá rơi • Code 60fps", zh: "夜葉听风 • 丝滑编码中", en: "Night Leaf coding at 60fps" },
-  { id: "s2", icon: "🗺️", vi: "Đang trấn giữ Radar Mapbox 4.1", zh: "巡航胡志明市雷达地图", en: "Navigating Mapbox 4.1 Radar" },
-  { id: "s3", icon: "🍵", vi: "Thưởng trà đàm đạo React 19", zh: "深夜茶室论道 React 19", en: "Sipping tea & talking React 19" },
-  { id: "s4", icon: "🧧", vi: "Phát Hồng Bao khai trương Các!", zh: "夜葉閣开张派发锦鲤红包", en: "Sharing Lucky Red Packets!" },
+  { id: "s1", icon: "💻", vi: "Đang làm bài tập React + Mapbox", zh: "正在做 React + Mapbox 作业", en: "Working on React + Mapbox" },
+  { id: "s2", icon: "☕", vi: "Đang uống cà phê ôn bài", zh: "喝咖啡复习中", en: "Coffee & study session" },
+  { id: "s3", icon: "🎧", vi: "Nghe nhạc lofi chạy deadline", zh: "听着 lofi 赶进度", en: "Lo-fi beats & deadline" },
+  { id: "s4", icon: "📌", vi: "Cuối tuần rủ nhóm đi học", zh: "周末约自习", en: "Weekend study meetup" },
 ];
 
-// Bảng Nhiệt Sưu chuẩn Weibo (微博热搜榜: 爆 / 热 / 新 / 荐)
+// Bảng chủ đề thịnh hành thực tế (lấy cảm hứng từ Weibo / YouTube)
 export const WEIBO_HOT_SEARCH = [
-  { id: "hs1", rank: 1, tag: "#DạDiệpCác_KhaiTrương", zhTag: "#夜葉閣新国潮上线", topic: "Công nghệ", heat: "998.6万", badge: "爆", badgeType: "boom" },
-  { id: "hs2", rank: 2, tag: "#MapboxMiniFooter_Buổi9", zhTag: "#页脚迷你矩形地图设计", topic: "Công nghệ", heat: "764.2万", badge: "热", badgeType: "hot" },
-  { id: "hs3", rank: 3, tag: "#MưaĐạnMạc_Keynote60fps", zhTag: "#B站弹幕与丝滑转场", topic: "UI/UX", heat: "581.9万", badge: "新", badgeType: "new" },
-  { id: "hs4", rank: 4, tag: "#NútThíchTo_ĐãThíchNhỏ", zhTag: "#小红书高转化微交互", topic: "UI/UX", heat: "439.0万", badge: "荐", badgeType: "rec" },
-  { id: "hs5", rank: 5, tag: "#React19_UseRefCleanup", zhTag: "#React19生命周期最佳实践", topic: "React", heat: "312.5万", badge: "热", badgeType: "hot" },
+  { id: "hs1", rank: 1, tag: "Học React & Mapbox buổi 9", zhTag: "React 与 Mapbox 实战", topic: "Công nghệ", heat: "12.4K", badge: "HOT", badgeType: "boom" },
+  { id: "hs2", rank: 2, tag: "Quán cà phê yên tĩnh có ổ điện", zhTag: "适合自习的咖啡馆推荐", topic: "Đời sống", heat: "9.8K", badge: "新", badgeType: "new" },
+  { id: "hs3", rank: 3, tag: "Cách deploy web lên GitHub Pages", zhTag: "GitHub Pages 部署教程", topic: "Học tập", heat: "7.5K", badge: "热", badgeType: "hot" },
+  { id: "hs4", rank: 4, tag: "Mẹo chụp ảnh đêm bằng điện thoại", zhTag: "手机夜景拍摄技巧", topic: "Nhiếp ảnh", heat: "5.2K", badge: "荐", badgeType: "rec" },
+  { id: "hs5", rank: 5, tag: "Review đồ ăn ngon quanh Quận 1", zhTag: "第一郡美食探店", topic: "Ẩm thực", heat: "4.6K", badge: "热", badgeType: "hot" },
 ];
 
-// Mưa bình luận bay Bilibili (弹幕 Danmaku)
+// Bình luận bay (lấy cảm hứng từ Bilibili)
 export const INITIAL_DANMAKU = [
-  "🍃 Dạ Diệp Các (夜葉閣) đỉnh nóc kịch trần! YYDS 🔥",
-  "🧧 Giao diện Quốc Triều pha Tiểu Hồng Thư × Bilibili mượt xỉu ✨",
-  "🗺️ Bản đồ chữ nhật nhỏ dưới Footer đúng chuẩn lời thầy dặn luôn!",
-  "👍 Nút Thích TO bấm phát thu nhỏ xíu lại nhìn cuốn thật sự 😍",
-  "🇨🇳 切换中文模式瞬间有小红书和B站内味了！绝绝子！",
-  "⌘K Bấm Ctrl+K bay thẳng tới Chợ Bến Thành & ITC trong 1 nốt nhạc 🚀",
+  "Chào mọi người buổi sáng! Hôm nay học gì thế?",
+  "Ai biết quán cà phê nào gần trường có wifi mạnh không?",
+  "Vừa deploy xong bài lên GitHub Pages, vui ghê 😄",
+  "Bấm Ctrl + K để tìm nhanh địa điểm trên bản đồ nha",
+  "Cuối tuần có ai đi chụp ảnh đêm quanh Nguyễn Huệ không?",
+  "Nhớ lưu bài viết hay vào mục Đã lưu để xem lại trước khi thi!",
 ];
 
 export const HCM_LANDMARKS = [
@@ -59,23 +59,23 @@ export const CLASSMATE_RADAR_BEACONS = [
 export const LIVE_AUDIO_ROOMS = [
   {
     id: "room-1",
-    titleVi: "Trà Thất Đàm Đạo: Mapbox GL JS & useRef Cleanup",
-    titleZh: "夜葉茶室：Mapbox 生命周期与内存清理实战",
-    titleEn: "NightLeaf Tea Room: Mapbox GL JS & useRef Lab",
-    host: "Dạ Diệp (夜葉)",
-    listeners: 26,
-    avatars: ["夜", "MA", "QB", "+23"],
-    liveTag: "夜葉 LIVE",
+    titleVi: "Học nhóm: Làm bài React & Mapbox buổi 9",
+    titleZh: "小组自习：React 与 Mapbox 第 9 课",
+    titleEn: "Study group: React & Mapbox session 9",
+    host: "Dạ Diệp",
+    listeners: 18,
+    avatars: ["DD", "MA", "QB", "+15"],
+    liveTag: "LIVE",
   },
   {
     id: "room-2",
-    titleVi: "Thẩm Mỹ Quốc Triều: Thiết kế Web mượt hơn Tiểu Hồng Thư",
-    titleZh: "新国潮 UI 美学：打造丝滑小红书级交互",
-    titleEn: "Guochao UI: Crafting REDnote & Keynote Motion",
+    titleVi: "Chia sẻ cách thiết kế giao diện web gọn đẹp",
+    titleZh: "网页界面设计经验分享",
+    titleEn: "Clean web UI design chat",
     host: "Trần Quốc Bảo",
-    listeners: 34,
-    avatars: ["QB", "MP", "GH", "+31"],
-    liveTag: "国潮 UI",
+    listeners: 24,
+    avatars: ["QB", "MP", "GH", "+21"],
+    liveTag: "UI/UX",
   },
 ];
 
