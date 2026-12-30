@@ -3,17 +3,10 @@ import * as mapboxgl from "mapbox-gl/esm";
 import "mapbox-gl/dist/mapbox-gl.css";
 import MapboxGeocoder from "@mapbox/mapbox-gl-geocoder";
 import "@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css";
-import { CLASSMATE_RADAR_BEACONS, HCM_LANDMARKS } from "../data/posts";
+import { HCM_LANDMARKS } from "../data/posts";
 
-const HCM = [106.7009, 10.7769]; // [longitude, latitude] - Trung tâm TP.HCM
+const HCM = [106.7009, 10.7769]; // [longitude, latitude] - Quận 1, TP.HCM
 const RUNTIME_TOKEN_KEY = "letters-social-mapbox-token";
-
-const BOUNDS = {
-  minLng: 106.615,
-  maxLng: 106.745,
-  minLat: 10.742,
-  maxLat: 10.812,
-};
 
 function isUsableToken(raw) {
   if (!raw || typeof raw !== "string") return false;
@@ -26,20 +19,18 @@ function isUsableToken(raw) {
   );
 }
 
-function projectToPercent(lng, lat) {
-  const x = ((lng - BOUNDS.minLng) / (BOUNDS.maxLng - BOUNDS.minLng)) * 100;
-  const y = ((BOUNDS.maxLat - lat) / (BOUNDS.maxLat - BOUNDS.minLat)) * 100;
-  return {
-    x: Math.min(93, Math.max(7, x)),
-    y: Math.min(90, Math.max(10, y)),
-  };
+function buildGoogleMapEmbedUrl(marker, zoom = 15) {
+  // Ưu tiên tọa độ chính xác để tránh Google Maps hiểu nhầm chữ "Trung tâm TP.HCM" sang khu "Trung Tâm" ở Bình Tân
+  const q =
+    marker?.searchAddress?.trim() ||
+    `${marker.lat},${marker.lng}`;
+  return `https://maps.google.com/maps?q=${encodeURIComponent(q)}&t=&z=${zoom}&ie=UTF8&iwloc=&output=embed`;
 }
 
 function MapView({
   onLocationChange,
   selectedLocation = null,
   focusLocation = null,
-  postsWithLocation = [],
   compact = false,
   t,
   colorMode = "light",
@@ -55,16 +46,17 @@ function MapView({
     () => localStorage.getItem(RUNTIME_TOKEN_KEY) || ""
   );
   const [tokenDraft, setTokenDraft] = useState("");
+  const [showTokenBox, setShowTokenBox] = useState(false);
   const [mapboxError, setMapboxError] = useState("");
 
   const [demoMarker, setDemoMarker] = useState({
     lng: HCM[0],
     lat: HCM[1],
-    label: "Trung tâm TP.HCM",
+    label: "Quận 1, TP.HCM",
+    searchAddress: "",
     _ts: 0,
   });
-  const [demoQuery, setDemoQuery] = useState("");
-  const [demoZoom, setDemoZoom] = useState(1);
+  const [searchText, setSearchText] = useState("");
 
   const activeToken = isUsableToken(envToken)
     ? envToken.trim()
@@ -79,14 +71,12 @@ function MapView({
     initialLocRef.current = selectedLocation;
   }, [onLocationChange, selectedLocation]);
 
-  // Khởi tạo và dọn dẹp Mapbox GL JS + Marker (+ MapboxGeocoder ở bản đầy đủ) đúng chuẩn Buổi 9
+  // Khởi tạo và dọn dẹp Mapbox GL JS + Marker (+ MapboxGeocoder ở bản đầy đủ)
   useEffect(() => {
     if (!useRealMapbox || !containerRef.current) return;
 
     const initLoc = initialLocRef.current;
-    const initialCenter = initLoc
-      ? [initLoc.lng, initLoc.lat]
-      : HCM;
+    const initialCenter = initLoc ? [initLoc.lng, initLoc.lat] : HCM;
 
     const map = new mapboxgl.Map({
       accessToken: activeToken,
@@ -96,7 +86,7 @@ function MapView({
           ? "mapbox://styles/mapbox/navigation-night-v1"
           : "mapbox://styles/mapbox/streets-v12",
       center: initialCenter,
-      zoom: compact ? 11.2 : 12,
+      zoom: compact ? 13 : 14,
       attributionControl: !compact,
     });
     mapRef.current = map;
@@ -111,7 +101,6 @@ function MapView({
     markerRef.current = marker;
 
     if (!compact) {
-      // Bài 4 Buổi 9: Đặt MapboxGeocoder SAU khi biến marker đã được tạo
       const geocoder = new MapboxGeocoder({
         accessToken: activeToken,
         mapboxgl,
@@ -153,7 +142,7 @@ function MapView({
     };
   }, [activeToken, useRealMapbox, colorMode, compact, t?.searchPlacePlaceholder]);
 
-  // Đồng bộ Mapbox instance khi tọa độ thay đổi từ bản đồ còn lại hoặc nút "Xem trên bản đồ"
+  // Đồng bộ Mapbox instance khi tọa độ thay đổi
   const externalSyncTarget = focusLocation || selectedLocation;
   useEffect(() => {
     if (!externalSyncTarget) return;
@@ -164,25 +153,27 @@ function MapView({
       markerRef.current.setLngLat([lng, lat]);
       mapRef.current.flyTo({
         center: [lng, lat],
-        zoom: compact ? 12.2 : 14,
+        zoom: compact ? 13.5 : 15,
         essential: true,
       });
     }
   }, [externalSyncTarget, compact]);
 
-  // Tính toán vị trí Marker hiển thị đồng bộ 2 chiều mà không cần setState trong useEffect
+  // Đồng bộ 2 chiều giữa Footer map và Main map
   const candidates = [demoMarker, selectedLocation, focusLocation].filter(
     (item) => item && typeof item.lng === "number" && typeof item.lat === "number"
   );
-  const effectiveDemoMarker = candidates.reduce((best, cur) =>
-    (cur._ts || 1) >= (best._ts || 0) ? cur : best
-  , demoMarker);
+  const effectiveMarker = candidates.reduce(
+    (best, cur) => ((cur._ts || 1) >= (best._ts || 0) ? cur : best),
+    demoMarker
+  );
 
   function handleSelectLandmark(item) {
     const loc = {
       lng: item.lng,
       lat: item.lat,
       label: item.name,
+      searchAddress: "",
       _ts: Date.now(),
     };
     setDemoMarker(loc);
@@ -192,48 +183,30 @@ function MapView({
       markerRef.current.setLngLat([item.lng, item.lat]);
       mapRef.current.flyTo({
         center: [item.lng, item.lat],
-        zoom: compact ? 12.8 : 14.5,
+        zoom: compact ? 13.5 : 15.5,
         essential: true,
       });
     }
   }
 
-  function handleResetCenter() {
-    const centerLoc = {
-      lng: HCM[0],
-      lat: HCM[1],
-      label: "Trung tâm TP.HCM",
-      _ts: Date.now(),
-    };
-    setDemoMarker(centerLoc);
-    setDemoZoom(1);
-    callbackRef.current?.(centerLoc);
+  function handleSearchSubmit(e) {
+    e.preventDefault();
+    const q = searchText.trim();
+    if (!q) return;
 
-    if (mapRef.current && markerRef.current) {
-      markerRef.current.setLngLat(HCM);
-      mapRef.current.flyTo({
-        center: HCM,
-        zoom: compact ? 11.2 : 12,
-        essential: true,
-      });
-    }
-  }
-
-  function handleDemoCanvasClick(e) {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const relX = (e.clientX - rect.left) / rect.width;
-    const relY = (e.clientY - rect.top) / rect.height;
-
-    const lng = BOUNDS.minLng + relX * (BOUNDS.maxLng - BOUNDS.minLng);
-    const lat = BOUNDS.maxLat - relY * (BOUNDS.maxLat - BOUNDS.minLat);
-
-    const nearby = HCM_LANDMARKS.find(
-      (lm) => Math.hypot(lm.lng - lng, lm.lat - lat) < 0.007
+    const match = HCM_LANDMARKS.find((lm) =>
+      lm.name.toLowerCase().includes(q.toLowerCase())
     );
+    if (match) {
+      handleSelectLandmark(match);
+      return;
+    }
+
     const nextLoc = {
-      lng,
-      lat,
-      label: nearby ? nearby.name : "",
+      lng: effectiveMarker.lng,
+      lat: effectiveMarker.lat,
+      label: q,
+      searchAddress: q,
       _ts: Date.now(),
     };
     setDemoMarker(nextLoc);
@@ -251,6 +224,7 @@ function MapView({
     localStorage.setItem(RUNTIME_TOKEN_KEY, clean);
     setRuntimeToken(clean);
     setTokenDraft("");
+    setShowTokenBox(false);
   }
 
   function handleClearRuntimeToken() {
@@ -259,28 +233,10 @@ function MapView({
     setMapboxError("");
   }
 
-  const matchedLandmarks = demoQuery.trim()
-    ? HCM_LANDMARKS.filter(
-        (lm) =>
-          lm.name.toLowerCase().includes(demoQuery.trim().toLowerCase()) ||
-          lm.district.toLowerCase().includes(demoQuery.trim().toLowerCase())
-      )
-    : [];
-
-  const markerPos = projectToPercent(
-    effectiveDemoMarker.lng,
-    effectiveDemoMarker.lat
-  );
-
   /* ========================================================================
-     MAP COMPACT (FOOTER) — Google Maps thật khi chưa có Mapbox token
+     MAP COMPACT (FOOTER) — Google Maps thật
      ======================================================================== */
   if (compact) {
-    const mapQuery = effectiveDemoMarker.label
-      ? encodeURIComponent(effectiveDemoMarker.label)
-      : `${effectiveDemoMarker.lat},${effectiveDemoMarker.lng}`;
-    const googleEmbedUrl = `https://maps.google.com/maps?q=${mapQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
-
     return (
       <div className="footer-rect-map-viewport" aria-label="Map">
         {useRealMapbox ? (
@@ -288,7 +244,7 @@ function MapView({
         ) : (
           <iframe
             title="Map"
-            src={googleEmbedUrl}
+            src={buildGoogleMapEmbedUrl(effectiveMarker, 15)}
             className="footer-google-map-iframe"
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
@@ -300,15 +256,11 @@ function MapView({
   }
 
   /* ========================================================================
-     CHẾ ĐỘ BẢN ĐỒ CỘNG ĐỒNG & RADAR ĐẦY ĐỦ Ở BẢNG TIN CHÍNH
+     MAP CHÍNH (EXPANDED) — Mapbox GL JS nếu có token, ngược lại dùng Google Maps thật
      ======================================================================== */
   return (
     <div className="mapview-shell">
-      {/* Thanh địa danh gợi ý + Radar bạn học đang trực tuyến */}
       <div className="map-landmarks-bar">
-        <span className="landmarks-label">
-          {t?.quickLandmarks || "Địa điểm gợi ý:"}
-        </span>
         <div className="landmarks-scroll">
           {HCM_LANDMARKS.map((lm) => (
             <button
@@ -317,42 +269,10 @@ function MapView({
               className="landmark-chip"
               onClick={() => handleSelectLandmark(lm)}
             >
-              {lm.tag.split(" ")[0]} {lm.name}
+              {lm.name}
             </button>
           ))}
-          <button
-            type="button"
-            className="landmark-chip landmark-reset"
-            onClick={handleResetCenter}
-          >
-            🎯 {t?.flyToCenter || "Trung tâm TP.HCM"}
-          </button>
         </div>
-      </div>
-
-      {/* Thanh Radar Bạn học trực tuyến quanh TP.HCM */}
-      <div className="map-radar-strip">
-        <span className="radar-strip-title">
-          {t?.radarActiveLabel || "🟢 Radar bạn học:"}
-        </span>
-        {CLASSMATE_RADAR_BEACONS.map((rb) => (
-          <button
-            key={rb.id}
-            type="button"
-            className="radar-friend-pill"
-            onClick={() =>
-              handleSelectLandmark({
-                lng: rb.lng,
-                lat: rb.lat,
-                name: `${rb.name} (${rb.status})`,
-              })
-            }
-          >
-            <span className="radar-dot" style={{ background: rb.color }} />
-            <strong>{rb.name}</strong>
-            <small>{rb.status}</small>
-          </button>
-        ))}
       </div>
 
       {useRealMapbox ? (
@@ -360,11 +280,11 @@ function MapView({
           <div
             ref={containerRef}
             className="map-container"
-            aria-label="Bản đồ chọn vị trí"
+            aria-label="Map"
           />
           {runtimeToken && !isUsableToken(envToken) && (
             <div className="token-active-bar">
-              <span>✅ Mapbox GL JS WebGL đang chạy bằng Public Token</span>
+              <span>Mapbox GL JS</span>
               <button
                 type="button"
                 className="btn-tiny-ghost"
@@ -377,275 +297,57 @@ function MapView({
         </div>
       ) : (
         <>
-          {/* Thông báo rõ ràng có role="alert" đúng chuẩn Bảng tự kiểm tra Mục 8 Buổi 9 */}
-          <div className="mapbox-token-alert" role="alert">
-            <div className="token-alert-header">
-              <strong>
-                ⚠️{" "}
-                {mapboxError ||
-                  t?.missingTokenAlert ||
-                  "Chưa cấu hình VITE_MAPBOX_TOKEN."}
-              </strong>
-              <span className="token-badge-mode">
-                HCMC Radar Vector Mode
-              </span>
-            </div>
-            <p className="token-alert-desc">{t?.missingTokenDesc}</p>
+          <form className="gmap-search-bar" onSubmit={handleSearchSubmit}>
+            <input
+              type="search"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="Tìm địa chỉ trên Google Maps (vd: 12 Trịnh Đình Thảo, Chợ Bến Thành...)"
+              aria-label="Tìm địa chỉ trên Google Maps"
+            />
+            <button type="submit" className="btn-small">
+              Tìm
+            </button>
+            <button
+              type="button"
+              className="btn-secondary btn-small"
+              onClick={() => setShowTokenBox((v) => !v)}
+              title="Dùng Mapbox Token"
+            >
+              Mapbox
+            </button>
+          </form>
+
+          {showTokenBox && (
             <form className="token-quick-form" onSubmit={handleApplyToken}>
               <input
                 type="text"
                 value={tokenDraft}
                 onChange={(e) => setTokenDraft(e.target.value)}
-                placeholder={t?.tokenInputPlaceholder || "pk.eyJ1..."}
+                placeholder="Dán Mapbox Public Token (pk.eyJ1...)"
                 aria-label="Mapbox Public Access Token"
               />
               <button type="submit" className="btn-small">
-                {t?.applyTokenBtn || "Kích hoạt Mapbox"}
+                Áp dụng
               </button>
             </form>
-          </div>
+          )}
 
-          <div
-            className="interactive-fallback-map"
-            aria-label="Bản đồ chọn vị trí"
-          >
-            <div
-              className="fallback-geocoder"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="fallback-geocoder-input">
-                <span>🔍</span>
-                <input
-                  type="search"
-                  value={demoQuery}
-                  onChange={(e) => setDemoQuery(e.target.value)}
-                  placeholder={
-                    t?.searchPlacePlaceholder || "Tìm địa điểm..."
-                  }
-                />
-              </div>
-              {matchedLandmarks.length > 0 && (
-                <ul className="fallback-geocoder-results">
-                  {matchedLandmarks.map((lm) => (
-                    <li key={lm.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          handleSelectLandmark(lm);
-                          setDemoQuery(lm.name);
-                        }}
-                      >
-                        <strong>{lm.name}</strong>
-                        <small>
-                          {lm.district} • [{lm.lng.toFixed(4)},{" "}
-                          {lm.lat.toFixed(4)}]
-                        </small>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+          {mapboxError && (
+            <p className="auth-error" role="alert">
+              {mapboxError}
+            </p>
+          )}
 
-            <div
-              className="fallback-nav-controls"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                title="Zoom in"
-                onClick={() =>
-                  setDemoZoom((z) => Math.min(1.45, +(z + 0.15).toFixed(2)))
-                }
-              >
-                +
-              </button>
-              <button
-                type="button"
-                title="Zoom out"
-                onClick={() =>
-                  setDemoZoom((z) => Math.max(0.85, +(z - 0.15).toFixed(2)))
-                }
-              >
-                −
-              </button>
-              <button type="button" title="Reset" onClick={handleResetCenter}>
-                🧭
-              </button>
-            </div>
-
-            <div
-              className="fallback-canvas"
-              onClick={handleDemoCanvasClick}
-              style={{ transform: `scale(${demoZoom})` }}
-            >
-              <svg
-                viewBox="0 0 800 420"
-                className="fallback-svg-roads"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <defs>
-                  <pattern
-                    id="mapGrid"
-                    width="60"
-                    height="60"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <path
-                      d="M 60 0 L 0 0 0 60"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeOpacity="0.09"
-                      strokeWidth="1"
-                    />
-                  </pattern>
-                </defs>
-                <rect width="800" height="420" fill="url(#mapGrid)" />
-
-                <ellipse cx="495" cy="215" rx="55" ry="34" className="svg-park" />
-                <ellipse cx="165" cy="195" rx="48" ry="30" className="svg-park" />
-                <ellipse cx="645" cy="135" rx="42" ry="28" className="svg-park" />
-
-                <path
-                  d="M 610 -10 C 640 70, 695 110, 650 185 C 610 250, 560 280, 585 355 C 600 395, 640 415, 670 430"
-                  fill="none"
-                  className="svg-river"
-                  strokeWidth="26"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M 210 120 Q 380 145, 490 190 T 625 215"
-                  fill="none"
-                  className="svg-canal"
-                  strokeWidth="9"
-                />
-                <path
-                  d="M 120 330 Q 340 315, 575 295"
-                  fill="none"
-                  className="svg-canal"
-                  strokeWidth="10"
-                />
-
-                <path d="M 40 230 L 760 190" className="svg-highway" strokeWidth="6" />
-                <path d="M 140 50 L 580 380" className="svg-highway" strokeWidth="5" />
-                <path d="M 330 20 L 490 400" className="svg-road" strokeWidth="3.5" />
-                <path d="M 90 145 L 690 275" className="svg-road" strokeWidth="3.5" />
-                <path d="M 450 40 L 660 290" className="svg-road" strokeWidth="3" />
-                <path d="M 160 370 L 540 110" className="svg-road" strokeWidth="3" />
-              </svg>
-
-              <span className="map-district-tag" style={{ left: "14%", top: "45%" }}>
-                QUẬN TÂN PHÚ
-              </span>
-              <span className="map-district-tag" style={{ left: "42%", top: "30%" }}>
-                QUẬN 3
-              </span>
-              <span className="map-district-tag" style={{ left: "60%", top: "54%" }}>
-                QUẬN 1 • TRUNG TÂM
-              </span>
-              <span className="map-district-tag" style={{ left: "78%", top: "24%" }}>
-                BÌNH THẠNH
-              </span>
-              <span className="map-district-tag" style={{ left: "83%", top: "64%" }}>
-                THỦ THIÊM
-              </span>
-
-              {HCM_LANDMARKS.map((lm) => {
-                const pos = projectToPercent(lm.lng, lm.lat);
-                return (
-                  <button
-                    key={lm.id}
-                    type="button"
-                    className="map-poi-pin"
-                    style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleSelectLandmark(lm);
-                    }}
-                    title={`${lm.name} (${lm.district})`}
-                  >
-                    <span className="poi-dot" />
-                    <span className="poi-name">{lm.name}</span>
-                  </button>
-                );
-              })}
-
-              {/* Radar Beacon của bạn học trực tuyến trên bản đồ */}
-              {CLASSMATE_RADAR_BEACONS.map((rb) => {
-                const pos = projectToPercent(rb.lng, rb.lat);
-                return (
-                  <button
-                    key={rb.id}
-                    type="button"
-                    className="map-radar-beacon"
-                    style={{
-                      left: `${pos.x}%`,
-                      top: `${pos.y}%`,
-                      "--beacon-color": rb.color,
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleSelectLandmark({
-                        lng: rb.lng,
-                        lat: rb.lat,
-                        name: `${rb.name} • ${rb.status}`,
-                      });
-                    }}
-                    title={`${rb.name}: ${rb.status}`}
-                  >
-                    <span className="beacon-ring" />
-                    <span className="beacon-avatar">
-                      {rb.name
-                        .split(" ")
-                        .map((w) => w[0])
-                        .join("")}
-                    </span>
-                  </button>
-                );
-              })}
-
-              {postsWithLocation.slice(0, 6).map((p) => {
-                const pos = projectToPercent(p.location.lng, p.location.lat);
-                return (
-                  <div
-                    key={p.id}
-                    className="map-post-bubble"
-                    style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-                    title={`${p.author}: ${p.location.label || "Check-in"}`}
-                  >
-                    💬
-                  </div>
-                );
-              })}
-
-              <div
-                className="mapbox-red-marker"
-                style={{ left: `${markerPos.x}%`, top: `${markerPos.y}%` }}
-              >
-                <div className="marker-pulse" />
-                <svg width="30" height="40" viewBox="0 0 30 40" fill="none">
-                  <path
-                    d="M15 0C6.716 0 0 6.716 0 15c0 10.65 13.35 23.75 13.92 24.3a1.55 1.55 0 0 0 2.16 0C16.65 38.75 30 25.65 30 15c0-8.284-6.716-15-15-15Z"
-                    fill="#e63946"
-                  />
-                  <circle cx="15" cy="14.5" r="5.5" fill="#ffffff" />
-                </svg>
-                {effectiveDemoMarker.label && (
-                  <span className="marker-tooltip">
-                    {effectiveDemoMarker.label}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="fallback-map-attrib">
-              <span>
-                TP. Hồ Chí Minh • [lng: {effectiveDemoMarker.lng.toFixed(4)},
-                lat: {effectiveDemoMarker.lat.toFixed(4)}]
-              </span>
-              <span>Mapbox GL JS + Radar Ready • Marker #e63946</span>
-            </div>
+          <div className="gmap-main-frame">
+            <iframe
+              title="Google Map"
+              src={buildGoogleMapEmbedUrl(effectiveMarker, 16)}
+              className="footer-google-map-iframe"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
           </div>
         </>
       )}
