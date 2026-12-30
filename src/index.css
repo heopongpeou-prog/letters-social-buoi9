@@ -58,7 +58,7 @@ html[data-season="spring"] {
 
 /* ☀️ MÙA HẠ (SUMMER) */
 html[data-season="summer"] {
-  --primary: #0284c7;
+  --primary: #0284c5;
   --primary-dark: #0369a1;
   --primary-soft: rgba(2, 132, 199, 0.12);
   --primary-glow: rgba(2, 132, 199, 0.33);
@@ -5678,4 +5678,32 @@ body {
 
 .btn-like:hover:not(:disabled) {
   animation: likeRippleWave 1.3s ease-out infinite;
+}
+
+
+/* ---------- Fix thẻ hồ sơ cột trái bị bóp dẹp & Google Maps iframe thật ở Footer ---------- */
+.sidebar-left > *,
+.sidebar-right > * {
+  flex-shrink: 0;
+}
+
+.footer-google-map-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.footer-map-head {
+  align-items: center;
+}
+
+.footer-map-title {
+  font-size: 13.5px;
+  letter-spacing: 0.2px;
+}
+
+.brand-titles p {
+  font-size: 11.5px;
+  opacity: 0.78;
 }

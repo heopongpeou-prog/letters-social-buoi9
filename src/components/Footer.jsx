@@ -101,20 +101,18 @@ function Footer({
           </div>
         </div>
 
-        {/* Cột 2: BẢN ĐỒ HÌNH CHỮ NHẬT NHỎ BẮT BUỘC TRONG FOOTER (ĐÚNG LỜI THẦY DẶN) */}
+        {/* Cột 2: Map */}
         <div className="footer-col footer-rect-map-card">
           <div className="footer-map-head">
-            <div>
-              <span className="footer-map-title">{t?.footerMapTitle}</span>
-              <small className="footer-map-sub">{t?.footerMapSub}</small>
-            </div>
+            <span className="footer-map-title">Map</span>
             <button
               type="button"
               className="btn-footer-mini"
               onClick={onExpandMainMap}
-              title="Mở bản đồ lớn"
+              title="Mở rộng"
+              aria-label="Mở rộng bản đồ"
             >
-              {t?.footerExpandMapBtn || "⤢ Mở rộng"}
+              ⤢
             </button>
           </div>
 
@@ -130,8 +128,7 @@ function Footer({
 
           <div className="footer-map-bar">
             <span className="footer-coords-text">
-              📍 {displayCoords.lat.toFixed(4)}, {displayCoords.lng.toFixed(4)}
-              {displayCoords.label ? ` • ${displayCoords.label}` : ""}
+              {displayCoords.label || `${displayCoords.lat.toFixed(4)}, ${displayCoords.lng.toFixed(4)}`}
             </span>
             <button
               type="button"
@@ -148,7 +145,7 @@ function Footer({
                 onUseLocationForPost?.(displayCoords);
               }}
             >
-              {t?.footerUseLocBtn || "📍 Gắn vào bài"}
+              📍 Gắn
             </button>
           </div>
         </div>

@@ -273,94 +273,27 @@ function MapView({
   );
 
   /* ========================================================================
-     CHẾ ĐỘ HÌNH CHỮ NHẬT NHỎ GỌN TRONG FOOTER (YÊU CẦU BẮT BUỘC CỦA THẦY)
+     MAP COMPACT (FOOTER) — Google Maps thật khi chưa có Mapbox token
      ======================================================================== */
   if (compact) {
+    const mapQuery = effectiveDemoMarker.label
+      ? encodeURIComponent(effectiveDemoMarker.label)
+      : `${effectiveDemoMarker.lat},${effectiveDemoMarker.lng}`;
+    const googleEmbedUrl = `https://maps.google.com/maps?q=${mapQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+
     return (
-      <div className="footer-rect-map-viewport" aria-label="Bản đồ mini hình chữ nhật ở Footer">
+      <div className="footer-rect-map-viewport" aria-label="Map">
         {useRealMapbox ? (
           <div ref={containerRef} className="footer-rect-mapbox-canvas" />
         ) : (
-          <div
-            className="footer-rect-vector-canvas"
-            onClick={handleDemoCanvasClick}
-            title="Click vào bản đồ hình chữ nhật để chọn tọa độ"
-          >
-            <svg
-              viewBox="0 0 320 165"
-              className="footer-rect-svg"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <defs>
-                <pattern
-                  id="footerMapGrid"
-                  width="28"
-                  height="28"
-                  patternUnits="userSpaceOnUse"
-                >
-                  <path
-                    d="M 28 0 L 0 0 0 28"
-                    fill="none"
-                    stroke="#94a3b8"
-                    strokeOpacity="0.14"
-                    strokeWidth="0.8"
-                  />
-                </pattern>
-              </defs>
-              <rect width="320" height="165" fill="url(#footerMapGrid)" />
-              <ellipse cx="195" cy="86" rx="26" ry="15" fill="rgba(16, 185, 129, 0.16)" />
-              <ellipse cx="66" cy="76" rx="22" ry="13" fill="rgba(16, 185, 129, 0.15)" />
-              {/* Sông Sài Gòn */}
-              <path
-                d="M 244 -6 C 258 28, 276 46, 258 76 C 242 102, 224 114, 236 144 C 242 158, 255 164, 268 170"
-                fill="none"
-                stroke="rgba(56, 189, 248, 0.45)"
-                strokeWidth="11"
-                strokeLinecap="round"
-              />
-              {/* Đại lộ chính */}
-              <path d="M 12 94 L 306 74" stroke="rgba(245, 158, 11, 0.48)" strokeWidth="2.5" />
-              <path d="M 52 16 L 236 152" stroke="rgba(245, 158, 11, 0.4)" strokeWidth="2.2" />
-              <path d="M 132 8 L 196 158" stroke="rgba(148, 163, 184, 0.36)" strokeWidth="1.6" />
-              <path d="M 38 134 L 222 42" stroke="rgba(148, 163, 184, 0.34)" strokeWidth="1.5" />
-            </svg>
-
-            {/* Điểm ITC & Bến Thành mini */}
-            {HCM_LANDMARKS.slice(0, 3).map((lm) => {
-              const pos = projectToPercent(lm.lng, lm.lat);
-              return (
-                <button
-                  key={lm.id}
-                  type="button"
-                  className="footer-mini-poi"
-                  style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleSelectLandmark(lm);
-                  }}
-                  title={lm.name}
-                />
-              );
-            })}
-
-            {/* Marker đỏ #e63946 chuẩn Mapbox */}
-            <div
-              className="mapbox-red-marker compact-marker"
-              style={{ left: `${markerPos.x}%`, top: `${markerPos.y}%` }}
-            >
-              <div className="marker-pulse" />
-              <svg width="20" height="27" viewBox="0 0 30 40" fill="none">
-                <path
-                  d="M15 0C6.716 0 0 6.716 0 15c0 10.65 13.35 23.75 13.92 24.3a1.55 1.55 0 0 0 2.16 0C16.65 38.75 30 25.65 30 15c0-8.284-6.716-15-15-15Z"
-                  fill="#e63946"
-                />
-                <circle cx="15" cy="14.5" r="5.5" fill="#ffffff" />
-              </svg>
-            </div>
-
-            <span className="footer-map-live-tag">TP.HCM • LIVE</span>
-          </div>
+          <iframe
+            title="Map"
+            src={googleEmbedUrl}
+            className="footer-google-map-iframe"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
         )}
       </div>
     );

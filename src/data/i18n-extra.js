@@ -1,10 +1,10 @@
 // Bản chữ tinh gọn 4.2 — một giọng văn thống nhất, dễ hiểu, thân thiện (ghi đè lên i18n.js)
 export const extraTranslations = {
   vi: {
-    brandSub: "Mạng xã hội học tập • Bản đồ • Sáng tạo",
+    brandSub: "夜葉閣",
     navFeed: "Bảng tin",
-    navMap: "Bản đồ",
-    navRooms: "Phòng Live",
+    navMap: "Map",
+    navRooms: "Live",
     navMarket: "Cửa hàng",
     navSaved: "Đã lưu",
     navAdmin: "Quản trị",
@@ -60,10 +60,14 @@ export const extraTranslations = {
     contactsTitle: "🟢 Bạn bè online",
     pokeBtn: "👋 Vẫy tay",
     pokedToast: "👋 Bạn vừa vẫy tay chào",
-    danmakuTitle: "💬 Bình luận bay",
-    danmakuInputPlaceholder: "Viết một câu cho mọi người cùng thấy...",
+    danmakuTitle: "Bình luận",
+    danmakuInputPlaceholder: "Viết gì đó...",
     danmakuSendBtn: "Gửi",
     allTopics: "Tất cả",
+    footerMapTitle: "Map",
+    footerMapSub: "",
+    footerExpandMapBtn: "⤢",
+    footerUseLocBtn: "📍 Gắn",
 
     // Cài đặt
     settingsTitle: "Tùy chỉnh giao diện",

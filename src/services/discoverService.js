@@ -56,10 +56,32 @@ function makeLikes(id, count) {
   return Array.from({ length: Math.min(count, 60) }, (_, i) => `fan-${id}-${i}`);
 }
 
+function makePinnedAddressPost(stamp) {
+  return {
+    id: `dj-itc-${stamp}`,
+    authorId: "creator-itc",
+    author: "Minh Khoa Review",
+    topic: "Học tập",
+    createdAt: stamp - 4 * 60 * 1000,
+    content: "Học nhóm sáng nay tại 12 Trịnh Đình Thảo, không khí tập trung cực chill ☕",
+    likedBy: makeLikes("itc", 18),
+    reactionsByUser: {},
+    hongbaoCount: 0,
+    comments: [],
+    shares: 5,
+    location: {
+      lat: 10.77512,
+      lng: 106.63452,
+      label: "12 Trịnh Đình Thảo, Tân Phú, TP.HCM",
+    },
+    source: "discover",
+  };
+}
+
 export function getLocalDiscoverPosts(count = 6) {
-  const shuffled = [...LOCAL_POOL].sort(() => Math.random() - 0.5).slice(0, count);
+  const shuffled = [...LOCAL_POOL].sort(() => Math.random() - 0.5).slice(0, Math.max(1, count - 1));
   const stamp = Date.now();
-  return shuffled.map(([topic, content], i) => ({
+  const rest = shuffled.map(([topic, content], i) => ({
     id: `dj-local-${stamp}-${i}`,
     authorId: `creator-${i}`,
     author: pick(CREATORS),
@@ -73,6 +95,7 @@ export function getLocalDiscoverPosts(count = 6) {
     shares: Math.floor(Math.random() * 20),
     source: "discover",
   }));
+  return [makePinnedAddressPost(stamp), ...rest];
 }
 
 export async function getDiscoverPosts(signal, count = 6) {
@@ -103,7 +126,7 @@ export async function getDiscoverPosts(signal, count = 6) {
         source: "discover",
       };
     });
-    return items.length ? items : getLocalDiscoverPosts(count);
+    return items.length ? [makePinnedAddressPost(now), ...items.slice(0, Math.max(1, count - 1))] : getLocalDiscoverPosts(count);
   } catch (err) {
     if (err.name === "AbortError") throw err;
     return getLocalDiscoverPosts(count);
