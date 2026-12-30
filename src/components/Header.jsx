@@ -77,9 +77,7 @@ function Header({
               <h1>
                 <span className="nitro-text nitro-bright">{t.brandName}</span>
               </h1>
-              <p>
-                {t.brandHanzi} • {t.brandSub}
-              </p>
+              <p>{t.brandHanzi}</p>
             </div>
           </button>
           <div className="header-search-box">
