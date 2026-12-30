@@ -154,7 +154,7 @@ function PostCard({
           </span>
           <div className="author-block">
             <div className="author-title-line">
-              <strong>{post.author}</strong>
+              <strong className={isFounderPost ? "nitro-text" : ""}>{post.author}</strong>
               {isFounderPost ? (
                 <span className="vermilion-seal-mini" title="Các Chủ Dạ Diệp">
                   阁主
@@ -179,7 +179,11 @@ function PostCard({
               </span>
               <span>•</span>
               <span className="source-tag-mini">
-                {post.source === "api" ? "🌐 REST API" : "🍃 夜葉閣"}
+                {post.source === "api"
+                  ? "🌐 REST API"
+                  : post.source === "discover"
+                  ? t.discoverTag
+                  : "🍃 夜葉閣"}
               </span>
             </div>
           </div>

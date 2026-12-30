@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { SEASON_META } from "../data/i18n";
-import { COMMUNITY_GROUPS, STATUS_BUBBLES, users } from "../data/posts";
+import { STATUS_BUBBLES } from "../data/posts";
 
 function getInitials(name) {
   if (name.includes("夜葉")) return "夜葉";
@@ -30,12 +30,15 @@ function playSoftChime() {
     osc.start();
     osc.stop(ctx.currentTime + 0.46);
   } catch {
-    // Ignore autoplay restriction
+    // Trình duyệt chặn âm thanh tự phát
   }
 }
 
+// Cột trái tinh gọn: Hồ sơ • Điều hướng • Hẹn giờ tập trung • Mùa • Bảng xếp hạng
 function LeftSidebar({
   currentUser,
+  isAdmin = false,
+  allUsers = [],
   userPostCount,
   totalLikes,
   bonusXp = 0,
@@ -43,7 +46,6 @@ function LeftSidebar({
   savedCount,
   activeTab,
   onSelectTab,
-  onSelectTopic,
   onNotify,
   effectiveSeason,
   seasonSetting,
@@ -52,7 +54,6 @@ function LeftSidebar({
   t,
 }) {
   const [statusIdx, setStatusIdx] = useState(0);
-
   const [pomoMode, setPomoMode] = useState("focus");
   const [secondsLeft, setSecondsLeft] = useState(25 * 60);
   const [pomoRunning, setPomoRunning] = useState(false);
@@ -77,10 +78,10 @@ function LeftSidebar({
 
   const seasonInfo = SEASON_META[effectiveSeason] || SEASON_META.winter;
   const seasonText = seasonInfo[lang] || seasonInfo.vi;
-  const currentBubble = STATUS_BUBBLES[statusIdx % STATUS_BUBBLES.length];
+  const bubble = STATUS_BUBBLES[statusIdx % STATUS_BUBBLES.length];
 
   const totalXp =
-    (currentUser.xp || 1100) +
+    (currentUser.xp || 300) +
     bonusXp +
     userPostCount * 65 +
     checkinCount * 45 +
@@ -91,94 +92,63 @@ function LeftSidebar({
 
   const pomoMin = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const pomoSec = String(secondsLeft % 60).padStart(2, "0");
-  const pomoPercent = Math.round(
-    ((totalDuration - secondsLeft) / totalDuration) * 100
-  );
+  const pomoPercent = Math.round(((totalDuration - secondsLeft) / totalDuration) * 100);
 
-  const topCreators = users
-    .map((u) => ({
-      ...u,
-      score: u.id === currentUser.id ? totalXp : u.xp,
-    }))
+  const topCreators = allUsers
+    .map((u) => ({ ...u, score: u.id === currentUser.id ? totalXp : u.xp || 300 }))
     .sort((a, b) => b.score - a.score)
     .slice(0, 3);
 
   const navItems = [
-    { id: "feed", icon: "🏮", label: t.menuAllPosts, keyHint: "1" },
-    {
-      id: "map",
-      icon: "🗺️",
-      label: t.menuMapExplorer,
-      badge: "4.1",
-      keyHint: "2",
-    },
-    {
-      id: "rooms",
-      icon: "🍵",
-      label: t.menuLiveRooms,
-      badge: "LIVE",
-      isLive: true,
-      keyHint: "3",
-    },
+    { id: "feed", icon: "🏠", label: t.menuAllPosts },
+    { id: "map", icon: "🗺️", label: t.menuMapExplorer },
+    { id: "rooms", icon: "🎙️", label: t.menuLiveRooms, badge: "LIVE" },
     {
       id: "saved",
-      icon: "📜",
+      icon: "🔖",
       label: t.menuSavedPosts,
       badge: savedCount > 0 ? String(savedCount) : "",
-      keyHint: "4",
     },
-    { id: "market", icon: "🧧", label: t.menuBusinessHub, keyHint: "5" },
+    { id: "market", icon: "🛍️", label: t.menuBusinessHub },
   ];
+  if (isAdmin) navItems.push({ id: "admin", icon: "🛡️", label: t.navAdmin });
 
   return (
-    <aside className="sidebar-left" aria-label="Left Navigator">
-      {/* 1. Danh thiếp Dạ Diệp 3D + Ấn Triện Đỏ [夜葉] + Thanh Linh Diệp XP */}
-      <div
-        className="glass-card profile-mini-card stagger-item"
-        style={{ "--stagger": 1 }}
-      >
+    <aside className="sidebar-left" aria-label="Left sidebar">
+      <div className="glass-card profile-mini-card stagger-item" style={{ "--stagger": 1 }}>
         <div className="profile-cover-strip">
-          <span className="guochao-cover-seal">夜葉印</span>
           <button
             type="button"
             className="thought-bubble-btn"
             onClick={() => setStatusIdx((i) => i + 1)}
-            title="Click để đổi tâm cảnh"
           >
-            <span>{currentBubble.icon}</span>
-            <span>{currentBubble[lang] || currentBubble.vi}</span>
+            {bubble.icon} {bubble[lang] || bubble.vi}
           </button>
         </div>
-
         <div className="profile-mini-body">
-          <div className="profile-avatar-lg">
+          <div className={isAdmin ? "profile-avatar-lg nitro-ring" : "profile-avatar-lg"}>
             {getInitials(currentUser.name)}
           </div>
           <div className="profile-mini-info">
-            <h3>{currentUser.name}</h3>
-            <span className="creator-role-pill">
-              🍃 {currentUser.role || t.proCreator}
+            <h3 className={isAdmin ? "nitro-text" : ""}>{currentUser.name}</h3>
+            <span className={isAdmin ? "role-badge admin" : "role-badge"}>
+              {isAdmin ? `🛡️ ${t.roleAdmin}` : t.roleMember}
             </span>
           </div>
         </div>
-
         <div className="xp-progress-zone">
           <div className="xp-label-row">
             <span>
-              ⚡ {t.xpLevel} <strong>{level}</strong>
+              {t.xpLevel} <strong>{level}</strong>
             </span>
             <span>
-              <strong>{totalXp}</strong> {t.xpPoints} ({xpProgress}%)
+              <strong>{totalXp}</strong> {t.xpPoints}
             </span>
           </div>
           <div className="xp-track">
-            <div
-              className="xp-fill"
-              style={{ width: `${Math.max(8, xpProgress)}%` }}
-            />
+            <div className="xp-fill" style={{ width: `${Math.max(8, xpProgress)}%` }} />
           </div>
         </div>
-
         <div className="profile-mini-metrics">
           <div>
             <strong>{userPostCount}</strong>
@@ -195,77 +165,54 @@ function LeftSidebar({
         </div>
       </div>
 
-      {/* 2. La Bàn Điều Hướng Quốc Triều */}
-      <nav
-        className="glass-card nav-menu-card stagger-item"
-        style={{ "--stagger": 2 }}
-      >
+      <nav className="glass-card nav-menu-card stagger-item" style={{ "--stagger": 2 }}>
         <h4 className="sidebar-heading">{t.menuTitle}</h4>
         <ul className="sidebar-menu-list">
           {navItems.map((item) => (
             <li key={item.id}>
               <button
                 type="button"
-                className={
-                  activeTab === item.id
-                    ? "side-nav-btn active"
-                    : "side-nav-btn"
-                }
+                className={activeTab === item.id ? "side-nav-btn active" : "side-nav-btn"}
                 onClick={() => onSelectTab(item.id)}
               >
                 <span className="side-icon-tile">{item.icon}</span>
                 <span className="side-nav-label">{item.label}</span>
                 {item.badge && (
-                  <span
-                    className={
-                      item.isLive ? "hot-pill live-pulse-pill" : "hot-pill"
-                    }
-                  >
+                  <span className={item.badge === "LIVE" ? "hot-pill live-pulse-pill" : "hot-pill"}>
                     {item.badge}
                   </span>
                 )}
-                <kbd className="nav-kbd">{item.keyHint}</kbd>
               </button>
             </li>
           ))}
         </ul>
       </nav>
 
-      {/* 3. Tĩnh Tâm Tu Luyện (Pomodoro Timer) */}
-      <div
-        className="glass-card pomodoro-card stagger-item"
-        style={{ "--stagger": 3 }}
-      >
+      <div className="glass-card pomodoro-card stagger-item" style={{ "--stagger": 3 }}>
         <div className="pomo-header">
           <h4 className="sidebar-heading" style={{ margin: 0 }}>
             {t.pomodoroTitle}
           </h4>
           <div className="pomo-mode-tabs">
-            <button
-              type="button"
-              className={pomoMode === "focus" ? "pomo-tab active" : "pomo-tab"}
-              onClick={() => {
-                setPomoRunning(false);
-                setPomoMode("focus");
-                setSecondsLeft(25 * 60);
-              }}
-            >
-              25m
-            </button>
-            <button
-              type="button"
-              className={pomoMode === "break" ? "pomo-tab active" : "pomo-tab"}
-              onClick={() => {
-                setPomoRunning(false);
-                setPomoMode("break");
-                setSecondsLeft(5 * 60);
-              }}
-            >
-              5m
-            </button>
+            {[
+              ["focus", "25m", 25],
+              ["break", "5m", 5],
+            ].map(([mode, label, mins]) => (
+              <button
+                key={mode}
+                type="button"
+                className={pomoMode === mode ? "pomo-tab active" : "pomo-tab"}
+                onClick={() => {
+                  setPomoRunning(false);
+                  setPomoMode(mode);
+                  setSecondsLeft(mins * 60);
+                }}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
-
         <div className="pomo-display-row">
           <div className="pomo-clock-digits">
             {pomoMin}:{pomoSec}
@@ -284,50 +231,34 @@ function LeftSidebar({
             <button
               type="button"
               className="btn-secondary btn-small"
+              aria-label={t.pomodoroReset}
               onClick={() => {
                 setPomoRunning(false);
                 setSecondsLeft(totalDuration);
               }}
-              title={t.pomodoroReset}
             >
               ↺
             </button>
           </div>
         </div>
         <div className="pomo-bar-track">
-          <div
-            className="pomo-bar-fill"
-            style={{ width: `${pomoPercent}%` }}
-          />
+          <div className="pomo-bar-fill" style={{ width: `${pomoPercent}%` }} />
         </div>
       </div>
 
-      {/* 4. Không gian 24 Tiết Khí 4 Mùa Real-time */}
-      <div
-        className="glass-card season-showcase-card stagger-item"
-        style={{ "--stagger": 4 }}
-      >
+      <div className="glass-card season-showcase-card stagger-item" style={{ "--stagger": 4 }}>
         <div className="season-card-head">
           <span className="season-big-icon">{seasonInfo.icon}</span>
           <div>
-            <h4>
-              {seasonText.name}{" "}
-              <span className="solar-term-seal">{seasonInfo.seal}</span>
-            </h4>
+            <h4>{seasonText.name}</h4>
             <small>{seasonText.weather}</small>
           </div>
         </div>
         <div className="season-sync-status">
           <span className="pulse-dot" />
-          <span>
-            {seasonSetting === "auto" ? t.autoSynced : t.manualPreview}
-          </span>
+          <span>{seasonSetting === "auto" ? t.autoSynced : t.manualPreview}</span>
           {seasonSetting !== "auto" && (
-            <button
-              type="button"
-              className="btn-tiny-link"
-              onClick={() => onChangeSeason("auto")}
-            >
+            <button type="button" className="btn-tiny-link" onClick={() => onChangeSeason("auto")}>
               {t.resetAuto}
             </button>
           )}
@@ -335,67 +266,31 @@ function LeftSidebar({
         <div className="season-quick-grid">
           {["spring", "summer", "autumn", "winter"].map((sKey) => {
             const meta = SEASON_META[sKey];
-            const isCurrent = effectiveSeason === sKey;
             return (
               <button
                 key={sKey}
                 type="button"
-                className={
-                  isCurrent ? "season-mini-btn active" : "season-mini-btn"
-                }
+                className={effectiveSeason === sKey ? "season-mini-btn active" : "season-mini-btn"}
                 onClick={() => onChangeSeason(sKey)}
+                title={(meta[lang] || meta.vi).name}
               >
                 <span>{meta.icon}</span>
-                <small>{meta.seal}</small>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* 5. Phong Thần Bảng (Top Creators) & Bang Hội */}
-      <div
-        className="glass-card leaderboard-card stagger-item"
-        style={{ "--stagger": 5 }}
-      >
+      <div className="glass-card leaderboard-card stagger-item" style={{ "--stagger": 5 }}>
         <h4 className="sidebar-heading">{t.leaderboardTitle}</h4>
         <ul className="leader-list">
           {topCreators.map((u, idx) => (
             <li key={u.id} className="leader-row">
-              <span className="leader-medal">
-                {idx === 0 ? "🥇" : idx === 1 ? "🥈" : "🥉"}
-              </span>
+              <span className="leader-medal">{["🥇", "🥈", "🥉"][idx]}</span>
               <div className="leader-info">
-                <strong>{u.name}</strong>
-                <small>{u.role}</small>
+                <strong className={u.access === "admin" ? "nitro-text" : ""}>{u.name}</strong>
               </div>
-              <span className="leader-xp">{u.score} 🍃</span>
-            </li>
-          ))}
-        </ul>
-
-        <h4 className="sidebar-heading" style={{ marginTop: "14px" }}>
-          {t.groupsTitle}
-        </h4>
-        <ul className="groups-list">
-          {COMMUNITY_GROUPS.map((g) => (
-            <li key={g.id}>
-              <button
-                type="button"
-                className="group-item-btn"
-                onClick={() => {
-                  onSelectTab("feed");
-                  onSelectTopic(g.topic);
-                }}
-              >
-                <span className="group-icon">{g.icon}</span>
-                <div className="group-meta">
-                  <strong>{g.name}</strong>
-                  <small>
-                    {g.members} {t.members}
-                  </small>
-                </div>
-              </button>
+              <span className="leader-xp">{u.score}</span>
             </li>
           ))}
         </ul>

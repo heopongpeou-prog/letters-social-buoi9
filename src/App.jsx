@@ -10,16 +10,17 @@ import NewsFeed from "./components/NewsFeed";
 import Pagination from "./components/Pagination";
 import MiniChat from "./components/MiniChat";
 import CommandPalette from "./components/CommandPalette";
+import BusinessStudio from "./components/BusinessStudio";
+import AdminPanel from "./components/AdminPanel";
+import MobileNav from "./components/MobileNav";
 import Footer from "./components/Footer";
 import Login from "./components/Login";
 import {
-  BUSINESS_OFFERS,
   INITIAL_DANMAKU,
   initialPosts,
   initialStories,
   LIVE_AUDIO_ROOMS,
   LIVE_PULSE_TEMPLATES,
-  users,
 } from "./data/posts";
 import {
   getRealTimeColorMode,
@@ -27,26 +28,31 @@ import {
   SEASON_META,
   translations,
 } from "./data/i18n";
+import { extraTranslations } from "./data/i18n-extra";
 import { getPosts, sendPost } from "./services/postService";
+import { getDiscoverPosts } from "./services/discoverService";
+import {
+  FOUNDER_ID,
+  getAllUsers,
+  loadAccounts,
+  loadRoleOverrides,
+  saveAccounts,
+  saveRoleOverrides,
+} from "./services/authService";
+import { getEmailConfig, saveEmailConfig } from "./services/emailService";
 import "./App.css";
 
-const SESSION_KEY = "dadiep-cac-session";
+const SESSION_KEY = "dadiep-cac-session-v2";
 const STORAGE_KEY = "dadiep-cac-posts-v4-1";
 const SAVED_KEY = "dadiep-cac-saved-v4-1";
 const LANG_KEY = "dadiep-cac-lang";
 const THEME_KEY = "letters-social-theme-setting";
 const SEASON_KEY = "letters-social-season-setting";
-
-const TOPICS = ["React", "JavaScript", "UI/UX", "Công nghệ", "Chia sẻ học tập"];
+const ALL = "Tất cả";
 
 function runWithMorphTransition(fn) {
-  if (
-    typeof document !== "undefined" &&
-    typeof document.startViewTransition === "function"
-  ) {
-    document.startViewTransition(() => {
-      fn();
-    });
+  if (typeof document !== "undefined" && typeof document.startViewTransition === "function") {
+    document.startViewTransition(() => fn());
   } else {
     fn();
   }
@@ -62,7 +68,7 @@ function loadLocalPosts() {
     if (!saved) return initialPosts;
     const parsed = JSON.parse(saved);
     return Array.isArray(parsed) && parsed.length > 0
-      ? parsed.filter((post) => !isApiPost(post))
+      ? parsed.filter((post) => !isApiPost(post) && post.source !== "discover")
       : initialPosts;
   } catch {
     return initialPosts;
@@ -71,8 +77,7 @@ function loadLocalPosts() {
 
 function loadSavedIds() {
   try {
-    const raw = localStorage.getItem(SAVED_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
+    const parsed = JSON.parse(localStorage.getItem(SAVED_KEY) || "[]");
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -80,18 +85,15 @@ function loadSavedIds() {
 }
 
 function mergeApiPosts(currentPosts, apiPosts) {
-  const existingApiById = new Map(
-    currentPosts.filter(isApiPost).map((post) => [post.id, post])
-  );
-  const localPosts = currentPosts.filter((post) => !isApiPost(post));
-  const seenIds = new Set();
-  const dedupedApiPosts = [];
-
+  const existingApiById = new Map(currentPosts.filter(isApiPost).map((p) => [p.id, p]));
+  const localPosts = currentPosts.filter((p) => !isApiPost(p));
+  const seen = new Set();
+  const merged = [];
   for (const apiPost of apiPosts) {
-    if (seenIds.has(apiPost.id)) continue;
-    seenIds.add(apiPost.id);
+    if (seen.has(apiPost.id)) continue;
+    seen.add(apiPost.id);
     const existing = existingApiById.get(apiPost.id);
-    dedupedApiPosts.push(
+    merged.push(
       existing
         ? {
             ...apiPost,
@@ -106,75 +108,60 @@ function mergeApiPosts(currentPosts, apiPosts) {
         : apiPost
     );
   }
-
-  return [...localPosts, ...dedupedApiPosts];
+  return [...localPosts, ...merged];
 }
 
 function getInitials(name) {
   if (name.includes("夜葉")) return "夜葉";
   const clean = name.replace(/\(.*\)/g, "").trim();
   const parts = clean.split(/\s+/);
-  return (
-    parts.length > 1
-      ? parts[0][0] + parts[parts.length - 1][0]
-      : parts[0].slice(0, 2)
-  ).toUpperCase();
+  return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase();
 }
 
 function App() {
   const [posts, setPosts] = useState(loadLocalPosts);
+  const [discoverPosts, setDiscoverPosts] = useState([]);
+  const [discoverLoading, setDiscoverLoading] = useState(false);
   const [stories, setStories] = useState(initialStories);
   const [savedIds, setSavedIds] = useState(loadSavedIds);
   const [claimedOffers, setClaimedOffers] = useState([]);
   const [bonusXp, setBonusXp] = useState(0);
 
-  // Mặc định vào thẳng danh hiệu chính chủ Dạ Diệp (u0) nếu chưa có session cũ
-  const [currentUserId, setCurrentUserId] = useState(
-    () => localStorage.getItem(SESSION_KEY) || "u0"
-  );
+  // Tài khoản thật + phân quyền
+  const [accounts, setAccounts] = useState(loadAccounts);
+  const [roleOverrides, setRoleOverrides] = useState(loadRoleOverrides);
+  const [emailConfig, setEmailConfig] = useState(getEmailConfig);
+  const [currentUserId, setCurrentUserId] = useState(() => localStorage.getItem(SESSION_KEY));
 
-  // Tam Ngữ (VI / 中文 / EN) + Tự động hóa 24 Tiết khí 4 Mùa & Sáng/Đêm Real-time
+  // Ngôn ngữ, mùa, sáng/tối theo thời gian thực
   const [nowTime, setNowTime] = useState(() => new Date());
-  const [lang, setLang] = useState(
-    () => localStorage.getItem(LANG_KEY) || "vi"
-  );
-  const [themeSetting, setThemeSetting] = useState(
-    () => localStorage.getItem(THEME_KEY) || "auto"
-  );
-  const [seasonSetting, setSeasonSetting] = useState(
-    () => localStorage.getItem(SEASON_KEY) || "auto"
-  );
+  const [lang, setLang] = useState(() => localStorage.getItem(LANG_KEY) || "vi");
+  const [themeSetting, setThemeSetting] = useState(() => localStorage.getItem(THEME_KEY) || "auto");
+  const [seasonSetting, setSeasonSetting] = useState(() => localStorage.getItem(SEASON_KEY) || "auto");
 
-  // Mưa Đạn Mạc Bilibili (弹幕), Command Palette, Trà Thất Live & Bản đồ Buổi 9
   const [activeTab, setActiveTab] = useState("feed");
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [danmakuEnabled, setDanmakuEnabled] = useState(true);
   const [danmakuItems, setDanmakuItems] = useState(() =>
-    INITIAL_DANMAKU.map((text, idx) => ({
-      id: `dm-init-${idx}`,
-      text,
-      isMine: false,
-    }))
+    INITIAL_DANMAKU.map((text, idx) => ({ id: `dm-init-${idx}`, text, isMine: false }))
   );
   const [liveSimEnabled, setLiveSimEnabled] = useState(true);
   const [liveEvents, setLiveEvents] = useState(() =>
-    LIVE_PULSE_TEMPLATES.slice(0, 3).map((item, i) => ({
-      ...item,
-      id: `ev-init-${i}`,
-    }))
+    LIVE_PULSE_TEMPLATES.slice(0, 3).map((item, i) => ({ ...item, id: `ev-init-${i}` }))
   );
   const [joinedRoomId, setJoinedRoomId] = useState(null);
 
   const [showFeed, setShowFeed] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [showMap, setShowMap] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [attachedLocation, setAttachedLocation] = useState(null);
   const [focusMapLocation, setFocusMapLocation] = useState(null);
   const [activeChatPeer, setActiveChatPeer] = useState(null);
 
-  // Bộ lọc & phân trang
-  const [selectedTopic, setSelectedTopic] = useState("Tất cả");
+  const [selectedTopic, setSelectedTopic] = useState(ALL);
   const [likedOnly, setLikedOnly] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
   const [withLocationOnly, setWithLocationOnly] = useState(false);
@@ -182,11 +169,10 @@ function App() {
   const [keyword, setKeyword] = useState("");
   const [sortBy, setSortBy] = useState("newest");
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(4);
+  const [pageSize, setPageSize] = useState(6);
 
   const [toast, setToast] = useState(null);
 
-  // Trạng thái gọi REST API (Buổi 8)
   const [loading, setLoading] = useState(true);
   const [reloading, setReloading] = useState(false);
   const [error, setError] = useState("");
@@ -194,62 +180,45 @@ function App() {
   const [sendError, setSendError] = useState("");
 
   const reloadControllerRef = useRef(null);
+  const discoverControllerRef = useRef(null);
   const mapSectionRef = useRef(null);
   const formSectionRef = useRef(null);
   const liveStepRef = useRef(3);
 
-  const t = translations[lang] || translations.vi;
-  const effectiveSeason =
-    seasonSetting === "auto" ? getRealTimeSeason(nowTime) : seasonSetting;
-  const effectiveColorMode =
-    themeSetting === "auto" ? getRealTimeColorMode(nowTime) : themeSetting;
+  const t = { ...(translations[lang] || translations.vi), ...(extraTranslations[lang] || extraTranslations.vi) };
+  const effectiveSeason = seasonSetting === "auto" ? getRealTimeSeason(nowTime) : seasonSetting;
+  const effectiveColorMode = themeSetting === "auto" ? getRealTimeColorMode(nowTime) : themeSetting;
+
+  const allUsers = getAllUsers(accounts, roleOverrides);
+  const currentUser = allUsers.find((u) => u.id === currentUserId);
+  const isAdmin = currentUser?.access === "admin";
 
   useEffect(() => {
     const interval = setInterval(() => setNowTime(new Date()), 20000);
     return () => clearInterval(interval);
   }, []);
 
+  // Hoạt động trực tiếp chỉ chạy cho Admin
   useEffect(() => {
-    if (!liveSimEnabled) return;
+    if (!liveSimEnabled || !isAdmin) return;
     const interval = setInterval(() => {
-      const tpl =
-        LIVE_PULSE_TEMPLATES[
-          liveStepRef.current % LIVE_PULSE_TEMPLATES.length
-        ];
+      const tpl = LIVE_PULSE_TEMPLATES[liveStepRef.current % LIVE_PULSE_TEMPLATES.length];
       liveStepRef.current += 1;
-      setLiveEvents((prev) => [
-        { ...tpl, id: `ev-${Date.now()}` },
-        ...prev.slice(0, 3),
-      ]);
+      setLiveEvents((prev) => [{ ...tpl, id: `ev-${Date.now()}` }, ...prev.slice(0, 4)]);
     }, 9500);
     return () => clearInterval(interval);
-  }, [liveSimEnabled]);
+  }, [liveSimEnabled, isAdmin]);
 
   useEffect(() => {
     function handleGlobalKeys(e) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setCmdOpen((v) => !v);
-        return;
-      }
-      const tag = document.activeElement?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-
-      const tabMap = {
-        "1": "feed",
-        "2": "map",
-        "3": "rooms",
-        "4": "saved",
-        "5": "market",
-      };
-      if (tabMap[e.key]) {
-        handleSelectTab(tabMap[e.key]);
       }
     }
     window.addEventListener("keydown", handleGlobalKeys);
     return () => window.removeEventListener("keydown", handleGlobalKeys);
-  });
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.season = effectiveSeason;
@@ -257,9 +226,9 @@ function App() {
     document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
   }, [effectiveSeason, effectiveColorMode, lang]);
 
+  // REST API (Buổi 8)
   useEffect(() => {
     const controller = new AbortController();
-
     async function loadPosts() {
       try {
         setLoading(true);
@@ -267,30 +236,35 @@ function App() {
         const apiPosts = await getPosts(controller.signal);
         setPosts((current) => mergeApiPosts(current, apiPosts));
       } catch (err) {
-        if (err.name !== "AbortError") {
-          setError(err.message || "Không tải được bài viết");
-        }
+        if (err.name !== "AbortError") setError(err.message || "Không tải được bài viết");
       } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
-
     loadPosts();
     return () => controller.abort();
   }, []);
 
+  // Bảng tin Khám phá — chủ đề ngẫu nhiên mỗi lần mở
   useEffect(() => {
-    return () => reloadControllerRef.current?.abort();
+    const controller = new AbortController();
+    getDiscoverPosts(controller.signal)
+      .then(setDiscoverPosts)
+      .catch(() => {});
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
-    const localOnly = posts.filter((post) => !isApiPost(post));
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(localOnly));
+    return () => {
+      reloadControllerRef.current?.abort();
+      discoverControllerRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(posts.filter((p) => !isApiPost(p))));
     const sMeta = SEASON_META[effectiveSeason];
-    const sName = (sMeta[lang] || sMeta.vi).name;
-    document.title = `${t.brandName} • ${t.brandHanzi} (${posts.length}) • ${sName}`;
+    document.title = `${t.brandName} • ${t.brandHanzi} • ${(sMeta[lang] || sMeta.vi).name}`;
   }, [posts, effectiveSeason, lang, t.brandName, t.brandHanzi]);
 
   useEffect(() => {
@@ -298,70 +272,111 @@ function App() {
   }, [savedIds]);
 
   useEffect(() => {
+    saveAccounts(accounts);
+  }, [accounts]);
+
+  useEffect(() => {
+    saveRoleOverrides(roleOverrides);
+  }, [roleOverrides]);
+
+  useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 4600);
+    const timer = setTimeout(() => setToast(null), 4200);
     return () => clearTimeout(timer);
   }, [toast]);
-
-  const currentUser = users.find((u) => u.id === currentUserId);
 
   function showInfoToast(message) {
     setToast({ type: "info", message });
   }
 
-  function handleCycleLang() {
+  function handleSetLang(next) {
     runWithMorphTransition(() => {
-      setLang((prev) => {
-        const order = ["vi", "zh", "en"];
-        const next = order[(order.indexOf(prev) + 1) % order.length];
-        localStorage.setItem(LANG_KEY, next);
-        return next;
-      });
+      setLang(next);
+      localStorage.setItem(LANG_KEY, next);
+    });
+  }
+
+  function handleCycleLang() {
+    const order = ["vi", "zh", "en"];
+    handleSetLang(order[(order.indexOf(lang) + 1) % order.length]);
+  }
+
+  function handleSetTheme(next) {
+    runWithMorphTransition(() => {
+      setThemeSetting(next);
+      localStorage.setItem(THEME_KEY, next);
     });
   }
 
   function handleCycleTheme() {
-    runWithMorphTransition(() => {
-      setThemeSetting((prev) => {
-        const order = ["auto", "light", "dark"];
-        const next = order[(order.indexOf(prev) + 1) % order.length];
-        localStorage.setItem(THEME_KEY, next);
-        return next;
-      });
-    });
+    const order = ["auto", "light", "dark"];
+    handleSetTheme(order[(order.indexOf(themeSetting) + 1) % order.length]);
   }
 
-  function handleChangeSeason(nextSeason) {
+  function handleChangeSeason(next) {
     runWithMorphTransition(() => {
-      setSeasonSetting(nextSeason);
-      localStorage.setItem(SEASON_KEY, nextSeason);
+      setSeasonSetting(next);
+      localStorage.setItem(SEASON_KEY, next);
     });
   }
 
   function handleLogin(id) {
     localStorage.setItem(SESSION_KEY, id);
     setCurrentUserId(id);
+    setActiveTab("feed");
+  }
+
+  function handleRegister(account) {
+    setAccounts((prev) => [...prev, account]);
+    handleLogin(account.id);
+    showInfoToast(t.registerSuccess);
   }
 
   function handleLogout() {
     localStorage.removeItem(SESSION_KEY);
     setCurrentUserId(null);
     setShowForm(false);
+    setDrawerOpen(false);
     setSendError("");
   }
 
+  function handleChangeAccess(userId, access) {
+    if (userId === FOUNDER_ID && access !== "admin") {
+      showInfoToast(t.cantDemoteFounder);
+      return;
+    }
+    if (accounts.some((a) => a.id === userId)) {
+      setAccounts((prev) => prev.map((a) => (a.id === userId ? { ...a, access } : a)));
+    } else {
+      setRoleOverrides((prev) => ({ ...prev, [userId]: access }));
+    }
+    showInfoToast(t.roleChanged);
+  }
+
+  function handleDeleteAccount(userId) {
+    setAccounts((prev) => prev.filter((a) => a.id !== userId));
+    showInfoToast(t.accountDeleted);
+  }
+
+  function handleSaveEmailConfig(cfg) {
+    saveEmailConfig(cfg);
+    setEmailConfig(getEmailConfig());
+    showInfoToast(t.cfgSaved);
+  }
+
+  function scrollToRef(ref) {
+    setTimeout(() => ref.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+  }
+
   function handleSelectTab(tab) {
+    if (tab === "admin" && !isAdmin) return;
+    setDrawerOpen(false);
     runWithMorphTransition(() => {
       setActiveTab(tab);
       if (tab === "map") {
         setShowMap(true);
         setSavedOnly(false);
-        setTimeout(() => {
-          mapSectionRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
-          });
-        }, 80);
+        scrollToRef(mapSectionRef);
       } else if (tab === "saved") {
         setSavedOnly(true);
         setShowFeed(true);
@@ -371,25 +386,44 @@ function App() {
         setShowFeed(true);
       }
     });
+    if (tab !== "map") window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function handleShuffleDiscover() {
+    discoverControllerRef.current?.abort();
+    const controller = new AbortController();
+    discoverControllerRef.current = controller;
+    setDiscoverLoading(true);
+    try {
+      const items = await getDiscoverPosts(controller.signal);
+      runWithMorphTransition(() => {
+        setDiscoverPosts(items);
+        setSelectedTopic(ALL);
+        setCurrentPage(1);
+      });
+    } catch {
+      // Bị hủy do bấm liên tục
+    } finally {
+      if (!controller.signal.aborted) setDiscoverLoading(false);
+    }
+  }
+
+  // Cập nhật một bài viết dù nằm ở bảng tin chính hay Khám phá
+  function updatePostById(id, updater) {
+    setPosts((prev) => prev.map((p) => (p.id === id ? updater(p) : p)));
+    setDiscoverPosts((prev) => prev.map((p) => (p.id === id ? updater(p) : p)));
   }
 
   function handleSendDanmaku(text) {
-    setDanmakuEnabled(true);
     setDanmakuItems((prev) => [
-      { id: `dm-${Date.now()}`, text: `✨ ${currentUser.name}: ${text}`, isMine: true },
+      { id: `dm-${Date.now()}`, text: `${currentUser.name}: ${text}`, isMine: true },
       ...prev.slice(0, 8),
     ]);
     setBonusXp((x) => x + 15);
   }
 
   function handleSendHongBao(postId) {
-    setPosts((prev) =>
-      prev.map((post) =>
-        post.id === postId
-          ? { ...post, hongbaoCount: (post.hongbaoCount || 0) + 1 }
-          : post
-      )
-    );
+    updatePostById(postId, (p) => ({ ...p, hongbaoCount: (p.hongbaoCount || 0) + 1 }));
     setBonusXp((x) => x + 88);
     showInfoToast(t.hongbaoSentToast);
   }
@@ -399,20 +433,15 @@ function App() {
     reloadControllerRef.current?.abort();
     const controller = new AbortController();
     reloadControllerRef.current = controller;
-
     try {
       setReloading(true);
       setError("");
       const apiPosts = await getPosts(controller.signal);
       setPosts((current) => mergeApiPosts(current, apiPosts));
     } catch (err) {
-      if (err.name !== "AbortError") {
-        setError(err.message || "Không tải được bài viết");
-      }
+      if (err.name !== "AbortError") setError(err.message || "Không tải được bài viết");
     } finally {
-      if (!controller.signal.aborted) {
-        setReloading(false);
-      }
+      if (!controller.signal.aborted) setReloading(false);
     }
   }
 
@@ -430,11 +459,7 @@ function App() {
         visualCardId: newPostData.visualCardId || "",
         poll: newPostData.poll || null,
         location: attachedLocation
-          ? {
-              lng: attachedLocation.lng,
-              lat: attachedLocation.lat,
-              label: attachedLocation.label || "",
-            }
+          ? { lng: attachedLocation.lng, lat: attachedLocation.lat, label: attachedLocation.label || "" }
           : null,
         createdAt: Date.now(),
         content: newPostData.content,
@@ -450,7 +475,7 @@ function App() {
       setAttachedLocation(null);
       setShowForm(false);
       setShowFeed(true);
-      setSelectedTopic("Tất cả");
+      setSelectedTopic(ALL);
       setLikedOnly(false);
       setSavedOnly(false);
       setWithLocationOnly(false);
@@ -472,12 +497,7 @@ function App() {
     setAttachedLocation(loc);
     setShowForm(true);
     showInfoToast(t.locationReadyToast);
-    setTimeout(() => {
-      formSectionRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-      });
-    }, 80);
+    scrollToRef(formSectionRef);
   }
 
   function handleViewPostOnMap(location) {
@@ -486,78 +506,45 @@ function App() {
     setActiveTab("map");
     setFocusMapLocation(synced);
     setSelectedLocation(synced);
-    setTimeout(() => {
-      mapSectionRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-      });
-    }, 90);
+    scrollToRef(mapSectionRef);
   }
 
   function handleFlyToLandmark(lm) {
-    handleViewPostOnMap({
-      lng: lm.lng,
-      lat: lm.lat,
-      label: lm.name,
-    });
+    handleViewPostOnMap({ lng: lm.lng, lat: lm.lat, label: lm.name });
   }
 
   function handleReact(postId, reactionId = "like") {
-    setPosts((prev) =>
-      prev.map((post) => {
-        if (post.id !== postId) return post;
-        const alreadyLiked = post.likedBy.includes(currentUser.id);
-        const currentReaction =
-          post.reactionsByUser?.[currentUser.id] ||
-          (alreadyLiked ? "like" : "");
-        const nextReactions = { ...(post.reactionsByUser || {}) };
-
-        if (alreadyLiked && currentReaction === reactionId) {
-          delete nextReactions[currentUser.id];
-          return {
-            ...post,
-            likedBy: post.likedBy.filter((uid) => uid !== currentUser.id),
-            reactionsByUser: nextReactions,
-          };
-        }
-
-        nextReactions[currentUser.id] = reactionId;
+    updatePostById(postId, (post) => {
+      const alreadyLiked = post.likedBy.includes(currentUser.id);
+      const currentReaction = post.reactionsByUser?.[currentUser.id] || (alreadyLiked ? "like" : "");
+      const nextReactions = { ...(post.reactionsByUser || {}) };
+      if (alreadyLiked && currentReaction === reactionId) {
+        delete nextReactions[currentUser.id];
         return {
           ...post,
-          likedBy: alreadyLiked
-            ? post.likedBy
-            : [...post.likedBy, currentUser.id],
+          likedBy: post.likedBy.filter((uid) => uid !== currentUser.id),
           reactionsByUser: nextReactions,
         };
-      })
-    );
+      }
+      nextReactions[currentUser.id] = reactionId;
+      return {
+        ...post,
+        likedBy: alreadyLiked ? post.likedBy : [...post.likedBy, currentUser.id],
+        reactionsByUser: nextReactions,
+      };
+    });
   }
 
   function handleVotePoll(postId, optionId) {
-    setPosts((prev) =>
-      prev.map((post) => {
-        if (post.id !== postId || !post.poll) return post;
-        const nextOptions = post.poll.options.map((opt) => {
-          const hasVotedThis = opt.votes.includes(currentUser.id);
-          if (opt.id === optionId) {
-            return {
-              ...opt,
-              votes: hasVotedThis
-                ? opt.votes.filter((uid) => uid !== currentUser.id)
-                : [...opt.votes, currentUser.id],
-            };
-          }
-          return {
-            ...opt,
-            votes: opt.votes.filter((uid) => uid !== currentUser.id),
-          };
-        });
-        return {
-          ...post,
-          poll: { ...post.poll, options: nextOptions },
-        };
-      })
-    );
+    updatePostById(postId, (post) => {
+      if (!post.poll) return post;
+      const options = post.poll.options.map((opt) => {
+        const votes = opt.votes.filter((uid) => uid !== currentUser.id);
+        if (opt.id === optionId && !opt.votes.includes(currentUser.id)) votes.push(currentUser.id);
+        return { ...opt, votes };
+      });
+      return { ...post, poll: { ...post.poll, options } };
+    });
   }
 
   function handleAddComment(postId, text) {
@@ -568,78 +555,54 @@ function App() {
       text,
       createdAt: Date.now(),
     };
-    setPosts((prev) =>
-      prev.map((post) =>
-        post.id === postId
-          ? { ...post, comments: [...(post.comments || []), newComment] }
-          : post
-      )
-    );
+    updatePostById(postId, (p) => ({ ...p, comments: [...(p.comments || []), newComment] }));
   }
 
   function handleShare(postId) {
-    setPosts((prev) =>
-      prev.map((post) =>
-        post.id === postId ? { ...post, shares: (post.shares || 0) + 1 } : post
-      )
-    );
+    updatePostById(postId, (p) => ({ ...p, shares: (p.shares || 0) + 1 }));
     showInfoToast(t.linkCopied);
   }
 
   function handleToggleSave(postId) {
-    setSavedIds((prev) =>
-      prev.includes(postId)
-        ? prev.filter((id) => id !== postId)
-        : [...prev, postId]
-    );
+    setSavedIds((prev) => (prev.includes(postId) ? prev.filter((id) => id !== postId) : [...prev, postId]));
   }
 
   function handleTogglePin(postId) {
-    runWithMorphTransition(() => {
-      setPosts((prev) =>
-        prev.map((post) =>
-          post.id === postId ? { ...post, isPinned: !post.isPinned } : post
-        )
-      );
-    });
+    runWithMorphTransition(() => updatePostById(postId, (p) => ({ ...p, isPinned: !p.isPinned })));
   }
 
   function handleBoostPost(postId) {
-    setPosts((prev) =>
-      prev.map((post) =>
-        post.id === postId ? { ...post, isSponsored: true } : post
-      )
-    );
+    updatePostById(postId, (p) => ({ ...p, isSponsored: true }));
     showInfoToast(t.boostSuccessToast);
   }
 
   function handleClaimOffer(offerId) {
-    setClaimedOffers((prev) =>
-      prev.includes(offerId) ? prev : [...prev, offerId]
-    );
+    setClaimedOffers((prev) => (prev.includes(offerId) ? prev : [...prev, offerId]));
     showInfoToast(t.orderSuccessToast);
   }
 
   function handlePokeUser(person) {
-    showInfoToast(`${t.pokedToast} ${person.name}! 👋✨`);
+    showInfoToast(`${t.pokedToast} ${person.name}!`);
   }
 
   function handleAddStory(title) {
     const palettes = [
-      "linear-gradient(160deg, #090d1a 0%, #134e4a 52%, #e11d48 100%)",
-      "linear-gradient(160deg, #7f1d1d 0%, #e11d48 55%, #fbbf24 100%)",
-      "linear-gradient(160deg, #1e1b4b 0%, #4338ca 55%, #38bdf8 100%)",
+      "linear-gradient(160deg, #0b1220 0%, #0f3b34 55%, #0f9f7a 100%)",
+      "linear-gradient(160deg, #1f1030 0%, #7c2d4a 55%, #e11d48 100%)",
+      "linear-gradient(160deg, #0b1a2e 0%, #1e3a5f 55%, #d4a72c 100%)",
     ];
-    const nextStory = {
-      id: `st-${Date.now()}`,
-      author: currentUser.name,
-      avatarBg: "#e11d48",
-      badge: "🍃 Mới",
-      title,
-      gradient: palettes[stories.length % palettes.length],
-      time: "Vừa xong",
-    };
-    setStories((prev) => [nextStory, ...prev]);
+    setStories((prev) => [
+      {
+        id: `st-${Date.now()}`,
+        author: currentUser.name,
+        avatarBg: "#0f9f7a",
+        badge: "✨",
+        title,
+        gradient: palettes[prev.length % palettes.length],
+        time: "Vừa xong",
+      },
+      ...prev,
+    ]);
     showInfoToast(t.storyAdded);
   }
 
@@ -660,9 +623,17 @@ function App() {
     setToast(null);
   }
 
+  function handleSelectTopic(tp) {
+    runWithMorphTransition(() => {
+      setSelectedTopic(tp);
+      setActiveTab("feed");
+      setCurrentPage(1);
+    });
+  }
+
   function handleClearFilters() {
     runWithMorphTransition(() => {
-      setSelectedTopic("Tất cả");
+      setSelectedTopic(ALL);
       setLikedOnly(false);
       setSavedOnly(false);
       setWithLocationOnly(false);
@@ -674,32 +645,33 @@ function App() {
   }
 
   function handlePageChange(nextPage) {
-    runWithMorphTransition(() => {
-      setCurrentPage(nextPage);
-    });
+    runWithMorphTransition(() => setCurrentPage(nextPage));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-
-  const seasonParticles = SEASON_META[effectiveSeason]?.particles || ["🍃"];
 
   if (!currentUser) {
     return (
       <Login
+        allUsers={allUsers}
         onLogin={handleLogin}
+        onRegister={handleRegister}
+        emailConfig={emailConfig}
         effectiveSeason={effectiveSeason}
         effectiveColorMode={effectiveColorMode}
         onCycleTheme={handleCycleTheme}
         lang={lang}
         onCycleLang={handleCycleLang}
+        t={t}
       />
     );
   }
 
+  const allPosts = [...posts, ...discoverPosts];
   const query = keyword.trim().toLowerCase();
-  const filteredPosts = posts
+  const filteredPosts = allPosts
     .filter(
       (post) =>
-        (selectedTopic === "Tất cả" || post.topic === selectedTopic) &&
+        (selectedTopic === ALL || post.topic === selectedTopic) &&
         (!likedOnly || post.likedBy.includes(currentUser.id)) &&
         (!savedOnly || savedIds.includes(post.id)) &&
         (!withLocationOnly || Boolean(post.location)) &&
@@ -710,28 +682,23 @@ function App() {
           (post.location?.label || "").toLowerCase().includes(query))
     )
     .sort((a, b) => {
-      if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+      if (Boolean(a.isPinned) !== Boolean(b.isPinned)) return a.isPinned ? -1 : 1;
       if (sortBy === "likes") return b.likedBy.length - a.likedBy.length;
-      if (sortBy === "comments")
-        return (b.comments?.length || 0) - (a.comments?.length || 0);
+      if (sortBy === "comments") return (b.comments?.length || 0) - (a.comments?.length || 0);
       return b.createdAt - a.createdAt;
     });
 
+  // Thanh chủ đề tự sinh từ bài viết (giống thanh chip của YouTube)
+  const topicChips = [ALL, ...Array.from(new Set(allPosts.map((p) => p.topic).filter(Boolean)))].slice(0, 16);
+
   const hasFilter =
-    selectedTopic !== "Tất cả" ||
-    likedOnly ||
-    savedOnly ||
-    withLocationOnly ||
-    withPollOnly ||
-    query !== "";
+    selectedTopic !== ALL || likedOnly || savedOnly || withLocationOnly || withPollOnly || query !== "";
 
   const totalLikes = posts.reduce((sum, p) => sum + p.likedBy.length, 0);
   const apiPostCount = posts.filter(isApiPost).length;
   const localPostCount = posts.length - apiPostCount;
   const postsWithLocation = posts.filter((p) => Boolean(p.location));
-  const userPostCount = posts.filter(
-    (p) => p.authorId === currentUser.id
-  ).length;
+  const userPostCount = posts.filter((p) => p.authorId === currentUser.id).length;
 
   const totalPages = Math.max(1, Math.ceil(filteredPosts.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -745,10 +712,10 @@ function App() {
       icon: "🍃",
       text:
         lang === "zh"
-          ? "欢迎来到夜葉閣 (Dạ Diệp Các) 新国潮 4.1 专属空间！"
+          ? "欢迎来到夜葉閣！点击 🎲 随机话题 发现新内容。"
           : lang === "en"
-          ? "Welcome to Da Diep Cac (夜葉閣) Neo-Oriental 4.1 Pavilion!"
-          : "Chào mừng đến với Dạ Diệp Các (夜葉閣) — dấu ấn riêng của Dạ Diệp!",
+          ? "Welcome to Da Diep Cac! Tap 🎲 Random topics to discover more."
+          : "Chào mừng đến Dạ Diệp Các! Bấm 🎲 Chủ đề ngẫu nhiên để khám phá thêm.",
       time: "Vừa xong",
     },
     {
@@ -756,54 +723,64 @@ function App() {
       icon: "🗺️",
       text:
         lang === "zh"
-          ? "页脚迷你矩形地图已与主雷达地图双向实时同步。"
+          ? "页脚的迷你地图与主地图实时同步。"
           : lang === "en"
-          ? "Footer Rectangular Mini-Map is synced in real-time with Radar Map."
-          : "Bản đồ Mini chữ nhật ở Footer đã đồng bộ 2 chiều với Radar chính.",
+          ? "The Footer mini-map stays in sync with the main map."
+          : "Bản đồ nhỏ ở cuối trang luôn đồng bộ với bản đồ chính.",
       time: "Buổi 9",
-    },
-    {
-      id: "n3",
-      icon: "🧧",
-      text:
-        lang === "zh"
-          ? "点击右上角语言按钮可一键切换 🇻🇳 VI / 🇨🇳 中文 / 🇬🇧 EN。"
-          : lang === "en"
-          ? "Click the Header language button to switch VI / 中文 / EN."
-          : "Bấm nút Ngôn ngữ trên Header để chuyển mượt VI • 中文 • EN.",
-      time: "Guochao",
     },
   ];
 
+  const sidebarProps = { lang, t };
+  const leftSidebar = (
+    <LeftSidebar
+      {...sidebarProps}
+      currentUser={currentUser}
+      isAdmin={isAdmin}
+      allUsers={allUsers}
+      userPostCount={userPostCount}
+      totalLikes={totalLikes}
+      bonusXp={bonusXp}
+      checkinCount={postsWithLocation.length}
+      savedCount={savedIds.length}
+      activeTab={activeTab}
+      onSelectTab={handleSelectTab}
+      onNotify={showInfoToast}
+      effectiveSeason={effectiveSeason}
+      seasonSetting={seasonSetting}
+      onChangeSeason={handleChangeSeason}
+    />
+  );
+  const rightSidebar = (
+    <RightSidebar
+      {...sidebarProps}
+      isAdmin={isAdmin}
+      liveSimEnabled={liveSimEnabled}
+      liveEvents={liveEvents}
+      joinedRoomId={joinedRoomId}
+      onToggleJoinRoom={(roomId) => setJoinedRoomId((cur) => (cur === roomId ? null : roomId))}
+      onSelectTopic={(tp) => {
+        setDrawerOpen(false);
+        handleSelectTopic(tp);
+      }}
+      users={allUsers}
+      currentUser={currentUser}
+      onOpenChat={(p) => {
+        setDrawerOpen(false);
+        setActiveChatPeer(p);
+      }}
+      onPokeUser={handlePokeUser}
+    />
+  );
+
   return (
     <div className="app-viewport">
-      <div className="seasonal-ambient-layer" aria-hidden="true">
-        {Array.from({ length: 8 }, (_, idx) => (
-          <span
-            key={idx}
-            className="ambient-particle"
-            style={{
-              "--p-left": `${8 + idx * 12}%`,
-              "--p-delay": `${idx * 1.9}s`,
-              "--p-duration": `${16 + (idx % 4) * 4}s`,
-            }}
-          >
-            {seasonParticles[idx % seasonParticles.length]}
-          </span>
-        ))}
-      </div>
-
       <CommandPalette
         isOpen={cmdOpen}
         onClose={() => setCmdOpen(false)}
         onNewPost={() => {
           setShowForm(true);
-          setTimeout(() => {
-            formSectionRef.current?.scrollIntoView({
-              behavior: "smooth",
-              block: "center",
-            });
-          }, 80);
+          scrollToRef(formSectionRef);
         }}
         onFlyToLandmark={handleFlyToLandmark}
         onChangeSeason={handleChangeSeason}
@@ -815,14 +792,15 @@ function App() {
       />
 
       <Header
-        totalPosts={posts.length}
-        totalLikes={totalLikes}
         currentUser={currentUser}
+        isAdmin={isAdmin}
         onLogout={handleLogout}
         lang={lang}
+        onSetLang={handleSetLang}
         onCycleLang={handleCycleLang}
         themeSetting={themeSetting}
         effectiveColorMode={effectiveColorMode}
+        onSetTheme={handleSetTheme}
         onCycleTheme={handleCycleTheme}
         seasonSetting={seasonSetting}
         effectiveSeason={effectiveSeason}
@@ -846,74 +824,35 @@ function App() {
       />
 
       <div className="fb-shell">
-        <LeftSidebar
-          currentUser={currentUser}
-          userPostCount={userPostCount}
-          totalLikes={totalLikes}
-          bonusXp={bonusXp}
-          checkinCount={postsWithLocation.length}
-          savedCount={savedIds.length}
-          activeTab={activeTab}
-          onSelectTab={handleSelectTab}
-          onSelectTopic={(tp) => {
-            runWithMorphTransition(() => {
-              setSelectedTopic(tp);
-              setCurrentPage(1);
-            });
-          }}
-          onNotify={showInfoToast}
-          effectiveSeason={effectiveSeason}
-          seasonSetting={seasonSetting}
-          onChangeSeason={handleChangeSeason}
-          lang={lang}
-          t={t}
-        />
+        {leftSidebar}
 
         <main className="feed-column">
-          {/* Hoành Phi Dạ Diệp Các + Mưa Đạn Mạc Bilibili (弹幕) */}
-          <DanmakuBanner
-            items={danmakuItems}
-            enabled={danmakuEnabled}
-            onSendDanmaku={handleSendDanmaku}
-            t={t}
-          />
-
-          <StoriesBar
-            stories={stories}
-            currentUser={currentUser}
-            onAddStory={handleAddStory}
-            t={t}
-          />
+          {activeTab === "feed" && (
+            <>
+              <DanmakuBanner
+                items={danmakuItems}
+                enabled={danmakuEnabled}
+                onSendDanmaku={handleSendDanmaku}
+                t={t}
+              />
+              <StoriesBar stories={stories} currentUser={currentUser} onAddStory={handleAddStory} t={t} />
+            </>
+          )}
 
           {activeTab === "rooms" && (
             <section className="glass-card market-hero-panel morph-reveal">
               <div className="market-hero-head">
-                <div>
-                  <span className="pro-badge">夜葉茶室 • LIVE AUDIO</span>
-                  <h2>{t.liveRoomsTitle}</h2>
-                </div>
-                <button
-                  type="button"
-                  className="btn-secondary btn-small"
-                  onClick={() => handleSelectTab("feed")}
-                >
+                <h2>{t.liveRoomsTitle}</h2>
+                <button type="button" className="btn-secondary btn-small" onClick={() => handleSelectTab("feed")}>
                   ✕
                 </button>
               </div>
               <div className="rooms-stage-grid">
                 {LIVE_AUDIO_ROOMS.map((room) => {
                   const isJoined = joinedRoomId === room.id;
-                  const title =
-                    lang === "zh"
-                      ? room.titleZh
-                      : lang === "en"
-                      ? room.titleEn
-                      : room.titleVi;
+                  const title = lang === "zh" ? room.titleZh : lang === "en" ? room.titleEn : room.titleVi;
                   return (
-                    <div
-                      key={room.id}
-                      className={isJoined ? "room-item active" : "room-item"}
-                    >
+                    <div key={room.id} className={isJoined ? "room-item active" : "room-item"}>
                       <div className="room-top">
                         <span className="room-tag">{room.liveTag}</span>
                         {isJoined && (
@@ -929,19 +868,12 @@ function App() {
                       <p className="offer-desc">Host: {room.host}</p>
                       <div className="room-bottom">
                         <small>
-                          🎧 {room.listeners + (isJoined ? 1 : 0)}{" "}
-                          {t.listeningCount}
+                          🎧 {room.listeners + (isJoined ? 1 : 0)} {t.listeningCount}
                         </small>
                         <button
                           type="button"
-                          className={
-                            isJoined ? "btn-room-join joined" : "btn-room-join"
-                          }
-                          onClick={() =>
-                            setJoinedRoomId((cur) =>
-                              cur === room.id ? null : room.id
-                            )
-                          }
+                          className={isJoined ? "btn-room-join joined" : "btn-room-join"}
+                          onClick={() => setJoinedRoomId((cur) => (cur === room.id ? null : room.id))}
                         >
                           {isJoined ? t.leaveRoom : t.joinRoom}
                         </button>
@@ -954,61 +886,40 @@ function App() {
           )}
 
           {activeTab === "market" && (
-            <section className="glass-card market-hero-panel morph-reveal">
-              <div className="market-hero-head">
-                <div>
-                  <span className="pro-badge">小红书 × 夜葉 COMMERCE</span>
-                  <h2>{t.marketplaceTitle}</h2>
-                  <p>{t.kpiTitle}</p>
-                </div>
-                <button
-                  type="button"
-                  className="btn-secondary btn-small"
-                  onClick={() => handleSelectTab("feed")}
-                >
-                  ✕
-                </button>
-              </div>
-              <div className="market-hero-grid">
-                {BUSINESS_OFFERS.map((offer) => {
-                  const copy = offer[lang] || offer.vi;
-                  const isClaimed = claimedOffers.includes(offer.id);
-                  return (
-                    <div key={offer.id} className="market-hero-card">
-                      <span className="market-hero-icon">{offer.icon}</span>
-                      <span className="offer-tag">{offer.tag}</span>
-                      <h3>{copy.title}</h3>
-                      <p>{copy.desc}</p>
-                      <div className="offer-footer">
-                        <div className="offer-price">
-                          <strong>{copy.price}</strong>
-                          <del>{copy.oldPrice}</del>
-                        </div>
-                        <button
-                          type="button"
-                          className={
-                            isClaimed ? "btn-offer claimed" : "btn-offer"
-                          }
-                          onClick={() => handleClaimOffer(offer.id)}
-                        >
-                          {isClaimed ? t.claimed : t.buyNow}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
+            <BusinessStudio
+              totalPosts={posts.length}
+              totalLikes={totalLikes}
+              claimedOffers={claimedOffers}
+              onClaimOffer={handleClaimOffer}
+              onTriggerBoost={() =>
+                paginatedPosts[0] ? handleBoostPost(paginatedPosts[0].id) : showInfoToast(t.boostSuccessToast)
+              }
+              onClose={() => handleSelectTab("feed")}
+              lang={lang}
+              t={t}
+            />
           )}
 
-          <section
-            className="glass-card composer-trigger-card stagger-item"
-            style={{ "--stagger": 2 }}
-          >
+          {activeTab === "admin" && isAdmin && (
+            <AdminPanel
+              allUsers={allUsers}
+              currentUser={currentUser}
+              liveEvents={liveEvents}
+              liveSimEnabled={liveSimEnabled}
+              onChangeAccess={handleChangeAccess}
+              onDeleteAccount={handleDeleteAccount}
+              emailConfig={emailConfig}
+              onSaveEmailConfig={handleSaveEmailConfig}
+              onNotify={showInfoToast}
+              onClose={() => handleSelectTab("feed")}
+              lang={lang}
+              t={t}
+            />
+          )}
+
+          <section className="glass-card composer-trigger-card">
             <div className="composer-top-row">
-              <span className="composer-avatar">
-                {getInitials(currentUser.name)}
-              </span>
+              <span className="composer-avatar">{getInitials(currentUser.name)}</span>
               <button
                 type="button"
                 className="composer-fake-input"
@@ -1017,11 +928,9 @@ function App() {
                   setSendError("");
                 }}
               >
-                {currentUser.name.replace(/\(.*\)/g, "").trim()}{" "}
-                {t.mindPlaceholder}
+                {currentUser.name.replace(/\(.*\)/g, "").trim()} {t.mindPlaceholder}
               </button>
             </div>
-
             <div className="toolbar">
               <button
                 type="button"
@@ -1032,7 +941,6 @@ function App() {
               >
                 {showForm ? t.btnCloseForm : t.btnCreatePost}
               </button>
-
               <button
                 type="button"
                 className={showMap ? "btn-map active" : "btn-map"}
@@ -1040,25 +948,6 @@ function App() {
               >
                 {showMap ? t.btnHideMap : t.btnShowMap}
               </button>
-
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setShowFeed((v) => !v)}
-              >
-                {showFeed
-                  ? lang === "zh"
-                    ? "隐藏广场"
-                    : lang === "en"
-                    ? "Hide Feed"
-                    : "Ẩn bảng tin"
-                  : lang === "zh"
-                  ? "显示广场"
-                  : lang === "en"
-                  ? "Show Feed"
-                  : "Hiện bảng tin"}
-              </button>
-
               <button
                 type="button"
                 className="btn-reload"
@@ -1071,24 +960,16 @@ function App() {
           </section>
 
           {showMap && (
-            <section
-              ref={mapSectionRef}
-              className="map-panel glass-card morph-reveal"
-            >
+            <section ref={mapSectionRef} className="map-panel glass-card morph-reveal">
               <div className="map-panel-header">
                 <div>
                   <h2>🗺️ {t.mapTitle}</h2>
                   <p className="map-panel-sub">{t.mapSubtitle}</p>
                 </div>
-                <button
-                  type="button"
-                  className="btn-tiny-ghost"
-                  onClick={() => setShowMap(false)}
-                >
+                <button type="button" className="btn-tiny-ghost" onClick={() => setShowMap(false)}>
                   ✕
                 </button>
               </div>
-
               <MapView
                 selectedLocation={selectedLocation}
                 onLocationChange={setSelectedLocation}
@@ -1097,36 +978,19 @@ function App() {
                 colorMode={effectiveColorMode}
                 t={t}
               />
-
               <div className="map-selection-bar">
                 {selectedLocation ? (
-                  <div className="map-selected-coords">
-                    <span className="coord-pin">📍</span>
-                    <div>
-                      <strong>
-                        {t.mapSelected}:{" "}
-                        {selectedLocation.label
-                          ? `${selectedLocation.label} • `
-                          : ""}
-                        {selectedLocation.lat.toFixed(5)},{" "}
-                        {selectedLocation.lng.toFixed(5)}
-                      </strong>
-                    </div>
-                  </div>
+                  <strong className="map-selected-coords">
+                    📍 {t.mapSelected}: {selectedLocation.label ? `${selectedLocation.label} • ` : ""}
+                    {selectedLocation.lat.toFixed(5)}, {selectedLocation.lng.toFixed(5)}
+                  </strong>
                 ) : (
                   <p className="map-click-hint">👆 {t.mapHint}</p>
                 )}
-
                 {selectedLocation && (
-                  <div className="map-location-actions">
-                    <button
-                      type="button"
-                      className="btn-attach-location"
-                      onClick={() => handleUseLocationForPost()}
-                    >
-                      {t.useLocationBtn}
-                    </button>
-                  </div>
+                  <button type="button" className="btn-attach-location" onClick={() => handleUseLocationForPost()}>
+                    {t.useLocationBtn}
+                  </button>
                 )}
               </div>
             </section>
@@ -1152,12 +1016,7 @@ function App() {
                 onClearAttachedLocation={() => setAttachedLocation(null)}
                 onOpenMapPicker={() => {
                   setShowMap(true);
-                  setTimeout(() => {
-                    mapSectionRef.current?.scrollIntoView({
-                      behavior: "smooth",
-                      block: "center",
-                    });
-                  }, 80);
+                  scrollToRef(mapSectionRef);
                 }}
                 onNotify={showInfoToast}
                 lang={lang}
@@ -1166,133 +1025,108 @@ function App() {
             </div>
           )}
 
-          <section
-            className="filter-bar glass-card stagger-item"
-            style={{ "--stagger": 3 }}
-          >
-            <input
-              type="search"
-              className="search-input"
-              placeholder={t.searchPlaceholder}
-              value={keyword}
-              onChange={(e) => {
-                setKeyword(e.target.value);
-                setCurrentPage(1);
-              }}
-            />
-            <div className="filter-row">
-              <div className="chips">
-                {["Tất cả", ...TOPICS].map((tp) => (
-                  <button
-                    key={tp}
-                    type="button"
-                    className={selectedTopic === tp ? "chip active" : "chip"}
-                    onClick={() => {
-                      runWithMorphTransition(() => {
-                        setSelectedTopic(tp);
-                        setCurrentPage(1);
-                      });
-                    }}
-                  >
-                    {tp === "Tất cả" ? t.allTopics : tp}
-                  </button>
-                ))}
-              </div>
+          {/* Thanh chủ đề kiểu YouTube (dính dưới header) */}
+          <div className="topic-chipbar">
+            <button
+              type="button"
+              className="chip chip-shuffle"
+              onClick={handleShuffleDiscover}
+              disabled={discoverLoading}
+            >
+              {discoverLoading ? "⏳" : t.discoverShuffle}
+            </button>
+            <div className="chip-scroll">
+              {topicChips.map((tp) => (
+                <button
+                  key={tp}
+                  type="button"
+                  className={selectedTopic === tp ? "chip active" : "chip"}
+                  onClick={() => handleSelectTopic(tp)}
+                >
+                  {tp === ALL ? t.allTopics : tp}
+                </button>
+              ))}
             </div>
-            <div className="filter-row filter-controls-bottom">
-              <div className="toggle-checks">
-                <label className="liked-only">
-                  <input
-                    type="checkbox"
-                    checked={likedOnly}
-                    onChange={(e) => {
-                      setLikedOnly(e.target.checked);
-                      setCurrentPage(1);
-                    }}
-                  />
-                  {t.likedOnly}
-                </label>
-                <label className="liked-only">
-                  <input
-                    type="checkbox"
-                    checked={savedOnly}
-                    onChange={(e) => {
-                      setSavedOnly(e.target.checked);
-                      setCurrentPage(1);
-                    }}
-                  />
-                  {t.savedOnly}
-                </label>
-                <label className="liked-only">
-                  <input
-                    type="checkbox"
-                    checked={withLocationOnly}
-                    onChange={(e) => {
-                      setWithLocationOnly(e.target.checked);
-                      setCurrentPage(1);
-                    }}
-                  />
-                  {t.withLocationOnly}
-                </label>
-                <label className="liked-only">
-                  <input
-                    type="checkbox"
-                    checked={withPollOnly}
-                    onChange={(e) => {
-                      setWithPollOnly(e.target.checked);
-                      setCurrentPage(1);
-                    }}
-                  />
-                  {t.withPollOnly}
-                </label>
-              </div>
+            <button
+              type="button"
+              className={showFilters || hasFilter ? "chip chip-filter active" : "chip chip-filter"}
+              onClick={() => setShowFilters((v) => !v)}
+            >
+              {t.filterToggle}
+            </button>
+          </div>
 
-              <div className="select-sorts">
-                <select
-                  aria-label="Sắp xếp bài viết"
-                  value={sortBy}
-                  onChange={(e) => {
-                    setSortBy(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                >
-                  <option value="newest">{t.sortNewest}</option>
-                  <option value="likes">{t.sortLikes}</option>
-                  <option value="comments">{t.sortComments}</option>
-                </select>
-                <select
-                  aria-label="Số bài mỗi trang"
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
-                    setCurrentPage(1);
-                  }}
-                >
-                  <option value={4}>4 {t.perPage}</option>
-                  <option value={6}>6 {t.perPage}</option>
-                  <option value={12}>12 {t.perPage}</option>
-                </select>
-                {hasFilter && (
-                  <button
-                    type="button"
-                    className="btn-secondary btn-small"
-                    onClick={handleClearFilters}
+          {showFilters && (
+            <section className="filter-bar glass-card morph-reveal">
+              <input
+                type="search"
+                className="search-input"
+                placeholder={t.searchPlaceholder}
+                value={keyword}
+                onChange={(e) => {
+                  setKeyword(e.target.value);
+                  setCurrentPage(1);
+                }}
+              />
+              <div className="filter-row filter-controls-bottom">
+                <div className="toggle-checks">
+                  {[
+                    [likedOnly, setLikedOnly, t.likedOnly],
+                    [savedOnly, setSavedOnly, t.savedOnly],
+                    [withLocationOnly, setWithLocationOnly, t.withLocationOnly],
+                    [withPollOnly, setWithPollOnly, t.withPollOnly],
+                  ].map(([val, setter, label]) => (
+                    <label key={label} className="liked-only">
+                      <input
+                        type="checkbox"
+                        checked={val}
+                        onChange={(e) => {
+                          setter(e.target.checked);
+                          setCurrentPage(1);
+                        }}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+                <div className="select-sorts">
+                  <select
+                    aria-label={t.sortNewest}
+                    value={sortBy}
+                    onChange={(e) => {
+                      setSortBy(e.target.value);
+                      setCurrentPage(1);
+                    }}
                   >
-                    {t.clearFilters}
-                  </button>
-                )}
+                    <option value="newest">{t.sortNewest}</option>
+                    <option value="likes">{t.sortLikes}</option>
+                    <option value="comments">{t.sortComments}</option>
+                  </select>
+                  <select
+                    aria-label={t.perPage}
+                    value={pageSize}
+                    onChange={(e) => {
+                      setPageSize(Number(e.target.value));
+                      setCurrentPage(1);
+                    }}
+                  >
+                    <option value={4}>4 {t.perPage}</option>
+                    <option value={6}>6 {t.perPage}</option>
+                    <option value={12}>12 {t.perPage}</option>
+                  </select>
+                  {hasFilter && (
+                    <button type="button" className="btn-secondary btn-small" onClick={handleClearFilters}>
+                      {t.clearFilters}
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+          )}
 
           {loading && (
             <p className="status-banner status-loading" role="status">
               {t.loadingApi}
-            </p>
-          )}
-          {reloading && (
-            <p className="status-banner status-loading" role="status">
-              {t.reloadingApi}
             </p>
           )}
           {error && (
@@ -1304,31 +1138,21 @@ function App() {
           <div className="feed-summary">
             <p className="feed-counter">
               {filteredPosts.length > 0
-                ? `${t.showingRange} ${startIndex + 1}–${endIndex} / ${
-                    filteredPosts.length
-                  } ${t.postsUnit} (${t.pageUnit} ${safePage}/${totalPages})`
-                : `0 / ${posts.length} ${t.postsUnit}`}
+                ? `${t.showingRange} ${startIndex + 1}–${endIndex} / ${filteredPosts.length} ${t.postsUnit}`
+                : `0 / ${allPosts.length} ${t.postsUnit}`}
             </p>
             <div className="source-stats">
-              {apiPostCount > 0 ? (
+              {apiPostCount > 0 && (
                 <span className="source-pill source-api">
-                  🌐 {t.apiSource}: <strong>{apiPostCount}</strong>
-                </span>
-              ) : (
-                !loading && (
-                  <span className="source-pill source-empty">
-                    🌐 {t.noApiSource}
-                  </span>
-                )
-              )}
-              {localPostCount > 0 && (
-                <span className="source-pill source-local">
-                  🍃 {t.localSource}: <strong>{localPostCount}</strong>
+                  🌐 API: <strong>{apiPostCount}</strong>
                 </span>
               )}
-              {postsWithLocation.length > 0 && (
+              <span className="source-pill source-local">
+                🍃 {t.localSource}: <strong>{localPostCount}</strong>
+              </span>
+              {discoverPosts.length > 0 && (
                 <span className="source-pill source-map">
-                  📍 Check-in: <strong>{postsWithLocation.length}</strong>
+                  🎲 {t.discoverSource}: <strong>{discoverPosts.length}</strong>
                 </span>
               )}
             </div>
@@ -1354,47 +1178,34 @@ function App() {
                 lang={lang}
                 t={t}
               />
-              <Pagination
-                currentPage={safePage}
-                totalPages={totalPages}
-                onPageChange={handlePageChange}
-              />
+              <Pagination currentPage={safePage} totalPages={totalPages} onPageChange={handlePageChange} />
             </>
           )}
         </main>
 
-        <RightSidebar
-          totalPosts={posts.length}
-          totalLikes={totalLikes}
-          liveEvents={liveEvents}
-          joinedRoomId={joinedRoomId}
-          onToggleJoinRoom={(roomId) =>
-            setJoinedRoomId((cur) => (cur === roomId ? null : roomId))
-          }
-          claimedOffers={claimedOffers}
-          onClaimOffer={handleClaimOffer}
-          onTriggerBoost={() => {
-            if (paginatedPosts[0]) {
-              handleBoostPost(paginatedPosts[0].id);
-            } else {
-              showInfoToast(t.boostSuccessToast);
-            }
-          }}
-          onSelectTopic={(tp) => {
-            runWithMorphTransition(() => {
-              setSelectedTopic(tp);
-              setActiveTab("feed");
-              setCurrentPage(1);
-            });
-          }}
-          users={users}
-          currentUser={currentUser}
-          onOpenChat={setActiveChatPeer}
-          onPokeUser={handlePokeUser}
-          lang={lang}
-          t={t}
-        />
+        {rightSidebar}
       </div>
+
+      {/* Menu ngăn kéo trên điện thoại */}
+      {drawerOpen && (
+        <>
+          <div className="mobile-drawer-backdrop" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
+          <div className="mobile-drawer" role="dialog" aria-label={t.menuLabel}>
+            <button type="button" className="drawer-close" onClick={() => setDrawerOpen(false)}>
+              ✕
+            </button>
+            {leftSidebar}
+            {rightSidebar}
+          </div>
+        </>
+      )}
+
+      <MobileNav
+        activeTab={activeTab}
+        onSelectTab={handleSelectTab}
+        onOpenMenu={() => setDrawerOpen(true)}
+        t={t}
+      />
 
       {activeChatPeer && (
         <MiniChat
