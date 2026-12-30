@@ -5,13 +5,13 @@ const now = Date.now();
 export const users = [
   { id: "u0", name: "Dạ Diệp (夜葉)", username: "dadiep", password: "123456", role: "Các Chủ Sáng Lập • Founder", online: true, xp: 2680 },
   { id: "u1", name: "Nguyễn Minh Anh", username: "minhanh", password: "123456", role: "Product Lead • ITC", online: true, xp: 1480 },
-  { id: "u2", name: "Trần Quốc Bảo", username: "quocbao", password: "123456", role: "Guochao UI Architect", online: true, xp: 1360 },
-  { id: "u3", name: "Lê Hoài Nam", username: "hoainam", password: "123456", role: "Geospatial Engineer", online: true, xp: 1210 },
+  { id: "u2", name: "Trần Quốc Bảo", username: "quocbao", password: "123456", role: "UI/UX Designer", online: true, xp: 1360 },
+  { id: "u3", name: "Lê Hoài Nam", username: "hoainam", password: "123456", role: "Frontend Engineer", online: true, xp: 1210 },
   { id: "u4", name: "Phạm Thu Hà", username: "thuha", password: "123456", role: "React Specialist", online: false, xp: 990 },
   { id: "u5", name: "Võ Gia Huy", username: "giahuy", password: "123456", role: "Fullstack Creator", online: true, xp: 1150 },
   { id: "u6", name: "Đặng Khánh Linh", username: "khanhlinh", password: "123456", role: "JS Enthusiast", online: true, xp: 910 },
-  { id: "u7", name: "Bùi Tuấn Kiệt", username: "tuankiet", password: "123456", role: "Tea Room Host", online: false, xp: 950 },
-  { id: "u8", name: "Hoàng Mai Phương", username: "maiphuong", password: "123456", role: "Growth & REDnote Ops", online: true, xp: 1450 },
+  { id: "u7", name: "Bùi Tuấn Kiệt", username: "tuankiet", password: "123456", role: "Community Host", online: false, xp: 950 },
+  { id: "u8", name: "Hoàng Mai Phương", username: "maiphuong", password: "123456", role: "Content Creator", online: true, xp: 1450 },
 ];
 
 export const STATUS_BUBBLES = [
@@ -52,7 +52,7 @@ export const HCM_LANDMARKS = [
 export const CLASSMATE_RADAR_BEACONS = [
   { id: "rb-0", userId: "u0", name: "Dạ Diệp", status: "Trấn giữ Dạ Diệp Các • 夜葉", lng: 106.7009, lat: 10.7769, color: "#e11d48" },
   { id: "rb-1", userId: "u2", name: "Quốc Bảo", status: "Luyện UI Quốc Triều", lng: 106.70351, lat: 10.77438, color: "#7c3aed" },
-  { id: "rb-2", userId: "u8", name: "Mai Phương", status: "Đẩy nhiệt Tiểu Hồng Thư", lng: 106.72183, lat: 10.79515, color: "#db2777" },
+  { id: "rb-2", userId: "u8", name: "Mai Phương", status: "Đang viết bài chia sẻ", lng: 106.72183, lat: 10.79515, color: "#db2777" },
   { id: "rb-3", userId: "u3", name: "Hoài Nam", status: "Thực hành Mapbox ITC", lng: 106.63452, lat: 10.77512, color: "#059669" },
 ];
 
@@ -88,7 +88,7 @@ export const AI_COPILOT_TEMPLATES = {
     "【Bí Kíp JS 💡】Khi gọi REST API bằng fetch(), luôn truyền AbortController signal để chủ động thu hồi request cũ — tuyệt kỹ không thể thiếu của mọi Full-Stack Developer! #JavaScript #AsyncAwait",
   ],
   "UI/UX": [
-    "【Thẩm Mỹ Tiểu Hồng Thư × Weibo 🎨】Nút Thích khi chưa bấm phải TO RÕ để dẫn dắt thị giác; vừa thả cảm xúc xong lập tức thu gọn thành ấn ký nhỏ xinh, kết hợp Bảng Nhiệt Sưu [爆][热] tạo sức hút cực mạnh! #GuochaoUX #DạDiệp",
+    "Nút Thích khi chưa bấm to rõ để dễ nhận biết, bấm xong thu gọn lại cho gọn gàng. #UIUX #Design",
   ],
   "Công nghệ": [
     "【Check-in Bản Đồ Số 🗺️】Từ nay trên Dạ Diệp Các (夜葉閣), bạn có thể click chọn tọa độ ngay trên khung Bản đồ chữ nhật nhỏ dưới Footer hoặc Radar trung tâm để gắn thẳng địa điểm vào bài đăng! 📍 #Mapbox4_1 #Geospatial",
@@ -101,11 +101,11 @@ export const AI_COPILOT_TEMPLATES = {
 export const VISUAL_CARDS = [
   {
     id: "dadiep-card",
-    label: "🍃 Họa Quyển: Dạ Diệp Các • 夜葉閣",
+    label: "🍃 Ảnh bìa: Dạ Diệp Các",
     gradient: "linear-gradient(135deg, #090d1a 0%, #134e4a 52%, #be123c 100%)",
-    badge: "夜葉之印 • GUOCHAO EDITION",
-    title: "Dạ Diệp Các (夜葉閣) — Đêm Tĩnh Lá Ngân",
-    subtitle: "Bản sắc Quốc Triều • Mưa Đạn Mạc • Nhiệt Sưu & Bản đồ Radar 4.1",
+    badge: "DẠ DIỆP CÁC",
+    title: "Dạ Diệp Các — Học tập & Chia sẻ",
+    subtitle: "Bảng tin • Bản đồ • Phòng Live • Đa ngôn ngữ",
   },
   {
     id: "mapbox-card",
@@ -161,7 +161,7 @@ export const initialPosts = [
     "u0",
     "Công nghệ",
     6 * MIN,
-    "【Khai Trương Dạ Diệp Các • 夜葉閣 4.1 🍃】Chào mừng các đạo hữu ghé thăm không gian mạng xã hội mang dấu ấn riêng của Dạ Diệp! Bản 4.1 kết hợp tinh hoa Tiểu Hồng Thư (小红书), Bảng Nhiệt Sưu Weibo [爆], Mưa Đạn Mạc Bilibili (弹幕), hỗ trợ Tam Ngữ VI/中文/EN và tích hợp Bản đồ Mapbox GL JS kèm Mini-Map hình chữ nhật dưới Footer. Mọi người thử bắn một câu Đạn Mạc và bình chọn bên dưới nhé!",
+    "Chào mừng mọi người đến với Dạ Diệp Các! Web hỗ trợ đăng bài, gắn vị trí trên bản đồ Mapbox, bình chọn trực tiếp và chuyển 3 ngôn ngữ VI / 中文 / EN.",
     ["u1", "u2", "u3", "u5", "u8"],
     {
       isPinned: true,
@@ -173,15 +173,15 @@ export const initialPosts = [
       location: {
         lng: 106.63452,
         lat: 10.77512,
-        label: "Cao đẳng CNTT TP.HCM (ITC) • Tổng Đàn Dạ Diệp",
+        label: "Cao đẳng CNTT TP.HCM (ITC)",
       },
       poll: {
-        question: "Chất riêng nào của Dạ Diệp Các (夜葉閣) làm bạn mê nhất?",
+        question: "Bạn thích tính năng nào nhất trên Dạ Diệp Các?",
         options: [
-          { id: "opt-1", text: "🍃 Thương hiệu & Logo Ấn Triện Dạ Diệp (夜葉閣) + Tam Ngữ VI/中文/EN", votes: ["u1", "u2", "u5", "u8"] },
-          { id: "opt-2", text: "💬 Mưa Đạn Mạc Bilibili (弹幕) + Bảng Nhiệt Sưu Weibo [爆][热]", votes: ["u3", "u4", "u7"] },
-          { id: "opt-3", text: "🗺️ Bản đồ Radar Mapbox + Mini-Map hình chữ nhật gọn dưới Footer", votes: ["u6"] },
-          { id: "opt-4", text: "🧧 Đả thưởng Hồng Bao + Nút Thích TO -> Đã thích NHỎ 60fps", votes: [] },
+          { id: "opt-1", text: "Logo Dạ Diệp & chuyển 3 ngôn ngữ VI / 中文 / EN", votes: ["u1", "u2", "u5", "u8"] },
+          { id: "opt-2", text: "Bình luận bay & bảng chủ đề thịnh hành", votes: ["u3", "u4", "u7"] },
+          { id: "opt-3", text: "Bản đồ Mapbox & bản đồ nhỏ ở Footer", votes: ["u6"] },
+          { id: "opt-4", text: "Nút Thích thu gọn & gửi lì xì", votes: [] },
         ],
       },
       comments: [
@@ -189,14 +189,14 @@ export const initialPosts = [
           id: "c-101",
           authorId: "u2",
           author: "Trần Quốc Bảo",
-          text: "Logo Trăng & Lá Đêm kèm con dấu đỏ [夜] chất lừ luôn Dạ Diệp ơi! Đổi qua tiếng Trung nhìn y hệt Tiểu Hồng Thư bản VIP 🔥",
+          text: "Logo Trăng & Lá Đêm nhìn gọn và đẹp quá! Chuyển qua tiếng Trung cũng rất mượt.",
           createdAt: now - 4 * MIN,
         },
         {
           id: "c-102",
           authorId: "u8",
           author: "Hoàng Mai Phương",
-          text: "Vừa gửi mở hàng 1 phong Hồng Bao 🧧 và bắn Đạn Mạc lên trời rồi nha!",
+          text: "Mới gửi thử 1 lì xì với bình luận xong nha!",
           createdAt: now - 2 * MIN,
         },
       ],
@@ -207,7 +207,7 @@ export const initialPosts = [
     "u8",
     "UI/UX",
     24 * MIN,
-    "【Phân tích UI Super-App Trung Quốc 🧧】Vì sao Tiểu Hồng Thư và Weibo giữ chân người dùng cực lâu? Nhờ hệ thống phân cấp thị giác rõ ràng: Nút tương tác chính (như nút Tâm đắc) làm thật TO để kích thích click đầu tiên, sau khi tương tác lập tức thu nhỏ thành ấn ký gọn gàng, đi kèm nhãn Nhiệt Sưu [爆][热] và Đả thưởng Hồng Bao trực tiếp!",
+    "Mẹo thiết kế nút tương tác: nút chính khi chưa bấm để lớn cho dễ thấy, sau khi người dùng đã bấm thì thu nhỏ lại để nhường không gian cho bình luận và chia sẻ.",
     ["u1", "u2"],
     {
       isSponsored: true,
@@ -291,8 +291,8 @@ export const initialStories = [
     id: "st-1",
     author: "Hoàng Mai Phương",
     avatarBg: "#db2777",
-    badge: "小红书 RED",
-    title: "Bí quyết lên Top 1 Bảng Nhiệt Sưu [爆] 998万",
+    badge: "Mới",
+    title: "Cách viết bài chia sẻ dễ đọc hơn",
     gradient: "linear-gradient(160deg, #881337 0%, #e11d48 55%, #fb7185 100%)",
     time: "24 phút trước",
   },
@@ -300,8 +300,8 @@ export const initialStories = [
     id: "st-2",
     author: "Trần Quốc Bảo",
     avatarBg: "#7c3aed",
-    badge: "弹幕 Bilibili",
-    title: "Mưa bình luận Đạn Mạc bay mượt 60fps không lag",
+    badge: "UI/UX",
+    title: "Chuyển cảnh mượt khi đổi tab và lọc bài",
     gradient: "linear-gradient(160deg, #1e1b4b 0%, #4338ca 55%, #38bdf8 100%)",
     time: "1 giờ trước",
   },
@@ -381,7 +381,7 @@ export const BUSINESS_OFFERS = [
 
 export const COMMUNITY_GROUPS = [
   { id: "g1", icon: "🍃", name: "Dạ Diệp Các • Tổng Đàn Sáng Tạo", members: "18.8K", topic: "Công nghệ" },
-  { id: "g2", icon: "📕", name: "Hội Nghiên Cứu UI Tiểu Hồng Thư & Bilibili", members: "11.2K", topic: "UI/UX" },
+  { id: "g2", icon: "🎨", name: "Nhóm Thiết kế UI/UX", members: "11.2K", topic: "UI/UX" },
   { id: "g3", icon: "⚛️", name: "Cộng Đồng React 19 & Mapbox Thực Chiến", members: "14.5K", topic: "React" },
   { id: "g4", icon: "🍵", name: "Trà Thất Khởi Nghiệp Số & Freelance", members: "7.6K", topic: "Chia sẻ học tập" },
 ];

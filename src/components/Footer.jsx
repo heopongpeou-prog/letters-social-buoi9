@@ -234,7 +234,7 @@ function Footer({
                 onChange={(e) =>
                   setDraftDev((d) => ({ ...d, facebookUrl: e.target.value }))
                 }
-                placeholder="Link Facebook / Tiểu Hồng Thư (https://...)"
+                placeholder="Link Facebook / Portfolio (https://...)"
               />
               <button type="submit" className="btn-small">
                 ✓ {t?.saveDevBtn || "Lưu Ấn Ký"}
@@ -265,10 +265,10 @@ function Footer({
             {t?.techStackTitle}
           </h4>
           <div className="tech-pills">
-            <span>夜葉 Guochao UI</span>
             <span>React 19</span>
             <span>Mapbox GL JS</span>
-            <span>弹幕 Engine</span>
+            <span>Vite</span>
+            <span>REST API</span>
             <span>VI • 中文 • EN</span>
           </div>
         </div>

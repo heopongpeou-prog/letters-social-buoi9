@@ -88,7 +88,7 @@ export const translations = {
     likesStat: "Cảm xúc",
     hello: "Các chủ",
     logout: "Rời các",
-    pinnedNotice: "📌 Dạ Diệp Ấn: Tích hợp Mapbox GL JS Buổi 9, Bản đồ Mini chữ nhật ở Footer, Mưa Đạn Mạc Bilibili & Bảng Nhiệt Sưu Weibo!",
+    pinnedNotice: "📌 Dạ Diệp Các — Bảng tin học tập, bản đồ Mapbox và đa ngôn ngữ VI / 中文 / EN.",
     dismissPin: "Ẩn",
 
     // Left Navigator
@@ -137,7 +137,7 @@ export const translations = {
     btnReloadApi: "🔄 Đồng bộ API",
     btnReloadingApi: "⏳ Đang tải...",
     aiSuggestBtn: "✨ AI Dạ Diệp Chấp Bút",
-    aiAppliedToast: "✨ AI Dạ Diệp đã khởi thảo nội dung chuẩn xu hướng Tiểu Hồng Thư!",
+    aiAppliedToast: "✨ Đã tạo sẵn nội dung gợi ý cho bài viết!",
     addPollToggle: "📊 Mở Bình chọn (Poll)",
     removePollToggle: "✕ Bỏ Bình chọn",
     pollQuestionLabel: "Chủ đề Bình chọn trực tiếp",
@@ -234,7 +234,7 @@ export const translations = {
     hongbaoSentToast: "🧧 Đã trao Hồng Bao May Mắn (+88 Linh Diệp 🍃) cho tác giả!",
 
     // Right Navigator - Weibo Hot Search, Business & Live Rooms
-    hotSearchTitle: "🔥 Bảng Nhiệt Sưu • 夜葉热搜",
+    hotSearchTitle: "🔥 Đang thịnh hành",
     livePulseTitle: "⚡ Động Thái Thời Gian Thực",
     businessHubTitle: "💼 Thương Các & Creator Pro",
     kpiTitle: "Đường cong Nhiệt độ 7 ngày & Chuyển đổi",
@@ -283,7 +283,7 @@ export const translations = {
     footerUseLocBtn: "📍 Gắn vào bài",
     footerExpandMapBtn: "⤢ Mở rộng",
     devSectionTitle: "Các Chủ Sáng Lập (Web Developer)",
-    devRole: "Founder Dạ Diệp Các • Full-Stack & Guochao UI Architect",
+    devRole: "Founder Dạ Diệp Các • Full-Stack Web Developer",
     editDevBtn: "✎ Sửa Ấn Ký",
     saveDevBtn: "Lưu Ấn Ký",
     feedbackTitle: "Lưu Bút Góp Ý & Hợp Tác",
