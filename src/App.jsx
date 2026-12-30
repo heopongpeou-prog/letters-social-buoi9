@@ -43,7 +43,7 @@ import { getEmailConfig, saveEmailConfig } from "./services/emailService";
 import "./App.css";
 
 const SESSION_KEY = "dadiep-cac-session-v2";
-const STORAGE_KEY = "dadiep-cac-posts-v4-3";
+const STORAGE_KEY = "dadiep-cac-posts-v4-4";
 const SAVED_KEY = "dadiep-cac-saved-v4-1";
 const LANG_KEY = "dadiep-cac-lang";
 const THEME_KEY = "letters-social-theme-setting";

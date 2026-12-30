@@ -150,6 +150,7 @@ function p(id, authorId, topic, ago, content, likedBy, extra = {}) {
     isSponsored: Boolean(extra.isSponsored),
     mood: extra.mood || "",
     visualCardId: extra.visualCardId || "",
+    imageUrl: extra.imageUrl || "",
     location: extra.location || null,
     poll: extra.poll || null,
   };
@@ -161,27 +162,26 @@ export const initialPosts = [
     "u0",
     "Công nghệ",
     6 * MIN,
-    "Chào mừng mọi người đến với Dạ Diệp Các! Web hỗ trợ đăng bài, gắn vị trí trên bản đồ Mapbox, bình chọn trực tiếp và chuyển 3 ngôn ngữ VI / 中文 / EN.",
+    "Dạ Diệp Các — đăng bài, ghim vị trí Google Maps và bình chọn trực tiếp.",
     ["u1", "u2", "u3", "u5", "u8"],
     {
       isPinned: true,
       mood: "excited",
-      visualCardId: "dadiep-card",
+      imageUrl: "https://picsum.photos/seed/dadiep-tech/900/480",
       hongbaoCount: 12,
       shares: 29,
       reactionsByUser: { u1: "fire", u2: "love", u3: "wow", u5: "fire", u8: "love" },
       location: {
         lng: 106.63452,
         lat: 10.77512,
-        label: "Cao đẳng CNTT TP.HCM (ITC)",
+        label: "12 Trịnh Đình Thảo, Tân Phú, TP.HCM",
       },
       poll: {
-        question: "Bạn thích tính năng nào nhất trên Dạ Diệp Các?",
+        question: "Bạn thích tính năng nào nhất?",
         options: [
-          { id: "opt-1", text: "Logo Dạ Diệp & chuyển 3 ngôn ngữ VI / 中文 / EN", votes: ["u1", "u2", "u5", "u8"] },
-          { id: "opt-2", text: "Bình luận bay & bảng chủ đề thịnh hành", votes: ["u3", "u4", "u7"] },
-          { id: "opt-3", text: "Bản đồ Mapbox & bản đồ nhỏ ở Footer", votes: ["u6"] },
-          { id: "opt-4", text: "Nút Thích thu gọn & gửi lì xì", votes: [] },
+          { id: "opt-1", text: "Logo & đổi 3 ngôn ngữ VI / 中文 / EN", votes: ["u1", "u2", "u5", "u8"] },
+          { id: "opt-2", text: "Google Maps & ghim địa chỉ", votes: ["u3", "u4", "u7"] },
+          { id: "opt-3", text: "Nút Thích thu gọn & gửi lì xì", votes: ["u6"] },
         ],
       },
       comments: [
@@ -189,14 +189,14 @@ export const initialPosts = [
           id: "c-101",
           authorId: "u2",
           author: "Trần Quốc Bảo",
-          text: "Logo Trăng & Lá Đêm nhìn gọn và đẹp quá! Chuyển qua tiếng Trung cũng rất mượt.",
+          text: "Giao diện gọn và bản đồ xịn hẳn luôn!",
           createdAt: now - 4 * MIN,
         },
         {
           id: "c-102",
           authorId: "u8",
           author: "Hoàng Mai Phương",
-          text: "Mới gửi thử 1 lì xì với bình luận xong nha!",
+          text: "Mới gửi thử lì xì nha 🧧",
           createdAt: now - 2 * MIN,
         },
       ],
@@ -205,14 +205,14 @@ export const initialPosts = [
   p(
     2,
     "u8",
-    "UI/UX",
-    24 * MIN,
-    "Mẹo thiết kế nút tương tác: nút chính khi chưa bấm để lớn cho dễ thấy, sau khi người dùng đã bấm thì thu nhỏ lại để nhường không gian cho bình luận và chia sẻ.",
-    ["u1", "u2"],
+    "Đời sống",
+    18 * MIN,
+    "Góc cà phê yên tĩnh có ổ điện, wifi mạnh để học nhóm cả chiều ☕",
+    ["u1", "u2", "u6"],
     {
       isSponsored: true,
-      mood: "business",
-      visualCardId: "startup-card",
+      mood: "coffee",
+      imageUrl: "https://picsum.photos/seed/saigon-cafe/900/480",
       hongbaoCount: 5,
       shares: 14,
       reactionsByUser: { u1: "love", u2: "fire" },
@@ -221,50 +221,97 @@ export const initialPosts = [
   p(
     3,
     "u1",
-    "Công nghệ",
-    48 * MIN,
-    "Mình vừa kiểm tra toàn bộ tiêu chí thực hành Buổi 9 trên Dạ Diệp Các: Mapbox GL JS quản lý bằng useRef + useEffect cleanup map.remove(), Geocoder tìm địa điểm, gắn tọa độ vào bài mới, và có sẵn Bản đồ Mini hình chữ nhật ngay dưới Footer đúng yêu cầu của thầy!",
+    "Học tập",
+    36 * MIN,
+    "Checklist deploy Vite + React lên GitHub Pages chỉ trong 3 bước ✅",
     ["u2", "u3", "u4"],
     {
-      visualCardId: "mapbox-card",
+      imageUrl: "https://picsum.photos/seed/coding-desk/900/480",
       hongbaoCount: 3,
       shares: 8,
       reactionsByUser: { u2: "like", u3: "fire", u4: "care" },
       location: {
         lng: 106.69802,
         lat: 10.77251,
-        label: "Chợ Bến Thành • Quận 1, TP.HCM",
+        label: "Chợ Bến Thành • Quận 1",
       },
     }
   ),
   p(
     4,
+    "u2",
+    "Nhiếp ảnh",
+    1 * HOUR,
+    "Mẹo chụp ảnh đêm rõ nét: giữ chắc tay và bật phơi sáng 3 giây 📷",
+    ["u0", "u5", "u8"],
+    {
+      imageUrl: "https://picsum.photos/seed/night-city-photo/900/480",
+      shares: 11,
+      hongbaoCount: 4,
+      reactionsByUser: { u0: "wow", u5: "love", u8: "fire" },
+    }
+  ),
+  p(
+    5,
+    "u5",
+    "Ẩm thực",
+    2 * HOUR,
+    "Phát hiện quán ăn vặt ngon bổ rẻ ngay gần Quận 1, cực hợp đi sau giờ học 🍜",
+    ["u1", "u4", "u6"],
+    {
+      imageUrl: "https://picsum.photos/seed/street-food-asia/900/480",
+      shares: 9,
+      hongbaoCount: 2,
+      reactionsByUser: { u1: "like", u4: "care", u6: "haha" },
+    }
+  ),
+  p(
+    6,
     "u6",
     "JavaScript",
-    2 * HOUR,
-    "Các tiền bối cho mình hỏi sự khác biệt cốt lõi giữa == và === khi kiểm tra dữ liệu biểu mẫu trong React với ạ!",
-    [],
+    3 * HOUR,
+    "Khác nhau giữa == và === là gì vậy mọi người?",
+    ["u0"],
     {
+      imageUrl: "https://picsum.photos/seed/js-laptop/900/480",
       shares: 2,
       comments: [
         {
           id: "c-105",
           authorId: "u0",
           author: "Dạ Diệp (夜葉)",
-          text: "=== so sánh nghiêm ngặt cả kiểu dữ liệu lẫn giá trị nên tránh được lỗi ép kiểu ngầm định của JavaScript nhé!",
+          text: "=== so sánh cả kiểu dữ liệu lẫn giá trị nhé!",
           createdAt: now - 85 * MIN,
         },
       ],
     }
   ),
   p(
-    5,
+    7,
     "u3",
     "React",
     4 * HOUR,
-    "Khi kết hợp REST API fetch() với AbortController và lưu bài viết bản địa qua localStorage, dữ liệu vừa đồng bộ mượt với server vừa không bao giờ mất dấu ấn cá nhân.",
+    "Dùng useRef + cleanup trong useEffect để không bị rò rỉ bộ nhớ khi ẩn/hiện component.",
     ["u1", "u5"],
-    { shares: 5, hongbaoCount: 2, reactionsByUser: { u1: "like", u5: "wow" } }
+    {
+      imageUrl: "https://picsum.photos/seed/react-workspace/900/480",
+      shares: 5,
+      hongbaoCount: 2,
+      reactionsByUser: { u1: "like", u5: "wow" },
+    }
+  ),
+  p(
+    8,
+    "u4",
+    "UI/UX",
+    5 * HOUR,
+    "Ít chữ hơn, nhiều khoảng thở hơn — giao diện nhìn sạch ngay lập tức.",
+    ["u0", "u2"],
+    {
+      imageUrl: "https://picsum.photos/seed/minimal-design/900/480",
+      shares: 6,
+      reactionsByUser: { u0: "love", u2: "fire" },
+    }
   ),
 ];
 

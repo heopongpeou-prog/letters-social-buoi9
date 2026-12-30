@@ -230,7 +230,18 @@ function PostCard({
         </button>
       )}
 
-      {visualCard && (
+      {post.imageUrl && (
+        <div className="post-photo-wrap">
+          <img
+            src={post.imageUrl}
+            alt={post.topic || "Ảnh bài viết"}
+            className="post-photo"
+            loading="lazy"
+          />
+        </div>
+      )}
+
+      {!post.imageUrl && visualCard && (
         <div
           className="post-visual-banner"
           style={{ background: visualCard.gradient }}
