@@ -5583,3 +5583,59 @@ body {
     margin-left: 0;
   }
 }
+
+
+/* ---------- Bình luận bay chuyển 1 câu mỗi 3s (không chồng chữ) ---------- */
+@keyframes tickerSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.danmaku-ticker {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(6, 11, 22, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.danmaku-ticker-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f8fafc;
+  animation: tickerSlideIn 0.35s var(--ease-out-quint) both;
+}
+
+.danmaku-ticker-item.danmaku-mine {
+  color: #fef3c7;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.danmaku-ticker-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34d399;
+  flex-shrink: 0;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+}
+
+.danmaku-ticker-text {
+  line-height: 1.4;
+}

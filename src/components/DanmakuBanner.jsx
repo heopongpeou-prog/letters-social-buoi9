@@ -1,40 +1,59 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-// Bình luận bay (弹幕) — gọn, chữ có viền tối nên đọc rõ trên mọi nền
+// Bình luận nổi bật — hiển thị 1 câu rõ ràng, tự chuyển mỗi 3 giây (không bị chồng chữ)
 function DanmakuBanner({ items = [], enabled = true, onSendDanmaku, t }) {
   const [draft, setDraft] = useState("");
+  const [activeIdx, setActiveIdx] = useState(0);
+
+  useEffect(() => {
+    if (!enabled || items.length <= 1) return;
+    const timer = setInterval(() => {
+      setActiveIdx((i) => (i + 1) % items.length);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [enabled, items.length]);
 
   function handleSubmit(e) {
     e.preventDefault();
     const clean = draft.trim();
     if (!clean) return;
     onSendDanmaku(clean);
+    setActiveIdx(0);
     setDraft("");
   }
 
   if (!enabled) return null;
 
+  const safeIdx = items.length ? activeIdx % items.length : 0;
+  const current = items[safeIdx];
+
   return (
     <section className="dadiep-danmaku-hero stagger-item" style={{ "--stagger": 0 }}>
       <div className="danmaku-hero-head">
         <h2 className="danmaku-title">{t.danmakuTitle}</h2>
-        <span className="guochao-tag">弹幕</span>
-      </div>
-      <div className="danmaku-stage" aria-hidden="true">
-        {items.map((msg, idx) => (
-          <span
-            key={msg.id}
-            className={msg.isMine ? "danmaku-bullet danmaku-mine" : "danmaku-bullet"}
-            style={{
-              "--dm-row": idx % 3,
-              "--dm-duration": `${15 + (idx % 4) * 2.5}s`,
-              "--dm-delay": `${(idx * 2.3) % 10}s`,
-            }}
-          >
-            {msg.text}
+        {items.length > 0 && (
+          <span className="guochao-tag">
+            {safeIdx + 1} / {items.length}
           </span>
-        ))}
+        )}
       </div>
+
+      <div className="danmaku-ticker" aria-live="polite">
+        {current && (
+          <div
+            key={current.id}
+            className={
+              current.isMine
+                ? "danmaku-ticker-item danmaku-mine"
+                : "danmaku-ticker-item"
+            }
+          >
+            <span className="danmaku-ticker-dot" aria-hidden="true" />
+            <span className="danmaku-ticker-text">{current.text}</span>
+          </div>
+        )}
+      </div>
+
       <form className="danmaku-fire-bar" onSubmit={handleSubmit}>
         <input
           type="text"
